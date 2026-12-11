@@ -1,0 +1,2479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Window & Door App</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+body { background:#eef2f7; padding:15px; max-width:520px; margin:auto; padding-bottom:30px; }
+h1 { font-size:22px; text-align:center; margin-bottom:15px; color:#1a237e; }
+.card { background:#fff; border-radius:12px; padding:15px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+h3 { font-size:18px; color:#333; margin-bottom:12px; border-bottom:2px solid #eee; padding-bottom:5px; display:flex; justify-content:space-between; align-items:center;}
+.row { display:flex; gap:8px; margin-bottom:10px; }
+.row input, .row select, .row textarea { flex:1; padding:12px; border-radius:8px; border:1px solid #ccc; font-size:16px; width:100%; margin-bottom:0; outline:none; }
+.row textarea { height:60px; resize:none; }
+button.action-btn { width:100%; padding:14px; border-radius:8px; border:none; font-size:18px; font-weight:bold; cursor:pointer; margin-bottom:10px; }
+.btn-add { background:#1a237e; color:#fff; }
+.btn-save { background:#2e7d32; color:#fff; font-size:20px; padding:16px; }
+.btn-img { background:#ff9800; color:#fff; }
+.btn-copy { background:#4caf50; color:#fff; }
+.btn-design { background:#9c27b0; color:#fff; }
+.btn-cust { background:#e91e63; color:#fff; }
+.btn-back { background:#555; color:#fff; }
+.btn-home { background:#1a237e; color:#fff; font-size:20px; padding:20px; }
+.category-tabs { display:flex; gap:10px; margin-bottom:15px; }
+.cat-btn { flex:1; padding:12px; font-size:16px; font-weight:bold; background:#fff; color:#555; border:2px solid #ccc; border-radius:10px; cursor:pointer; }
+.cat-btn.active { background:#1a237e; color:#fff; border-color:#1a237e; }
+.diary-paper { background-color:#fff; border-radius:8px; overflow:hidden; }
+.win-list-item { display:flex; justify-content:space-between; align-items:center; padding:10px 15px; border-bottom:1px solid #eee; font-size:15px; font-weight:bold; font-family:'Courier New', Courier, monospace; }
+.w-col { flex:1; text-align:center; }
+.w-col:first-child { text-align:left; }
+.w-col:last-child { text-align:right; color:#2e7d32; font-size:18px; }
+.header-row { background:#f8f9fa; font-size:13px; color:#555; border-bottom:2px solid #ccc; }
+.grand-total-card { background:#e8f5e9; border:2px solid #2e7d32; border-radius:12px; padding:20px; text-align:center; margin-bottom:15px; }
+.grand-total-card h2 { color:#2e7d32; font-size:20px; margin-bottom:5px; }
+.grand-total-card .total-number { font-size:36px; font-weight:bold; color:#1b5e20; }
+#designPage, #customerPage, #homeScreen, #savedListScreen, #projectDetailsScreen, #calculatorScreen, #loginScreen, #recycleBinScreen, #pendingListScreen, #attendanceScreen, #workerDetailsScreen { display:none; }
+.canvas-container { background:#fff; border:2px dashed #9c27b0; border-radius:12px; margin-bottom:15px; position:relative; background-image:linear-gradient(#f0f0f0 1px,transparent 1px),linear-gradient(90deg,#f0f0f0 1px,transparent 1px); background-size:20px 20px; }
+canvas { display:block; width:100%; height:400px; touch-action:none; cursor:crosshair; }
+.design-controls { display:flex; gap:10px; flex-wrap:wrap; }
+.design-controls button { flex:1; min-width:45%; margin-bottom:5px; }
+#custDisplay { display:none; border:2px solid #1a237e; border-radius:8px; padding:12px; margin-bottom:12px; background:#fff; font-family:'Courier New', Courier, monospace; font-size:14px; line-height:1.6; box-shadow:0 2px 8px rgba(0,0,0,.08); cursor:pointer; transition:0.2s; }
+#custDisplay:hover { background:#f0f4ff; border-color:#e91e63; }
+#custDisplay h3 { text-align:center; color:#1a237e; margin-bottom:8px; border-bottom:2px dashed #ccc; padding-bottom:4px; font-size:16px; }
+.saved-item { background:#fff; padding:15px; border-radius:8px; margin-bottom:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); border-left:5px solid #1a237e; cursor:pointer; font-size:18px; font-weight:bold; display:flex; justify-content:space-between; align-items:center; }
+.saved-item span { font-size:14px; color:#666; font-weight:normal; }
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+.modal-content { background: #fff; padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); text-align: center; animation: popIn 0.3s ease; }
+@keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-content h2 { font-size: 20px; color: #1a237e; margin-bottom: 10px; }
+.modal-content p { font-size: 15px; color: #666; margin-bottom: 20px; line-height: 1.5; }
+.modal-content input { width: 100%; padding: 14px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; margin-bottom: 15px; outline: none; }
+.modal-content input:focus { border-color: #1a237e; }
+.modal-buttons { display: flex; gap: 10px; }
+.modal-buttons button { flex: 1; padding: 14px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; border: none; }
+.btn-cancel { background: #f5f5f5; color: #555; }
+.btn-create { background: #1a237e; color: #fff; }
+.btn-danger { background: #d32f2f; color: #fff; }
+#previewImg { width:100%; border-radius:8px; margin-bottom:15px; border:1px solid #ccc; }
+.draw-tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; justify-content:center; }
+.tool-btn { flex:1; min-width:30%; padding:10px 5px; font-size:13px; font-weight:bold; background:#f0f4ff; border:2px solid #1a237e; color:#1a237e; border-radius:8px; cursor:pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.tool-btn.active { background:#1a237e; color:#fff; }
+.tool-btn.danger { border-color: #d32f2f; color: #d32f2f; background: #fff; }
+.tool-btn.danger.active { background: #d32f2f; color: #fff; }
+#controlPanel { display:none; background:#fff; padding:12px; border-radius:8px; border:2px solid #ff9800; margin-bottom:10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.slider-box { margin-bottom: 12px; display: flex; flex-direction: column; background: #f9f9f9; padding: 8px; border-radius: 8px; border: 1px solid #eee; }
+.slider-box label { font-size: 13px; font-weight: bold; color: #1a237e; margin-bottom: 5px; }
+.slider-box input[type=range] { width: 100%; height: 30px; accent-color: #ff9800; }
+.action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.action-btn-small { padding:10px; font-size:14px; font-weight:bold; border-radius:6px; border:none; cursor:pointer; color:#fff; }
+.btn-dup { background: #008CBA; }
+.btn-lock { background: #555; }
+.btn-del { background: #c62828; }
+.btn-undo { background: #9b59b6; }
+.btn-redo { background: #8e44ad; }
+.library-item { background:#f0f4ff; padding:10px; border-radius:6px; margin-bottom:5px; border:1px solid #9c27b0; display:flex; justify-content:space-between; align-items:center; font-weight:bold; font-size:14px; color:#1a237e;}
+.library-item button { background:#9c27b0; color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; font-size:12px;}
+.recycle-info { font-size:12px; color:#666; font-weight:normal; margin-top:4px; }
+.icon-btn { display:flex; flex-direction:column; align-items:center; cursor:pointer; }
+.icon-circle { width:60px; height:60px; border-radius:50%; display:flex; justify-content:center; align-items:center; margin-bottom:8px; color:white; font-size:24px; box-shadow:0 4px 8px rgba(0,0,0,0.2); transition:0.2s; }
+.icon-btn:active .icon-circle { transform:scale(0.95); }
+
+.door-type-btn { flex:1; padding:8px 2px; font-size:11px; font-weight:bold; background:#f0f4ff; border:2px solid #1a237e; color:#1a237e; border-radius:8px; cursor:pointer; white-space:nowrap; }
+.door-type-btn.active { background:#1a237e; color:#fff; }
+
+.inline-drawing { width:100%; height:auto; border:2px dashed #9c27b0; border-radius:8px; background:#fff; margin-top:10px; cursor:pointer; }
+
+.item-box { display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid #eee; padding:12px 15px; border-radius:8px; margin-bottom:8px; box-shadow:0 1px 3px rgba(0,0,0,0.05); }
+.item-box .size { font-size:20px; font-weight:bold; color:#1a237e; flex:1; }
+.item-box .type { font-size:13px; color:#e91e63; font-weight:bold; flex:1; text-align:center; }
+.item-box .qty { font-size:20px; font-weight:bold; color:#2e7d32; flex:0.5; text-align:right; }
+
+#fabMenu { display:none; position:fixed; bottom:20px; right:20px; z-index:999; flex-direction:column; align-items:flex-end; }
+#fabOptions { display:none; flex-direction:column; gap:10px; margin-bottom:15px; }
+.fab-option-btn { background:#fff; color:#1a237e; border:2px solid #1a237e; padding:12px 18px; border-radius:30px; font-weight:bold; font-size:15px; display:flex; align-items:center; gap:8px; box-shadow:0 4px 10px rgba(0,0,0,0.15); cursor:pointer; transition:0.2s; }
+.fab-option-btn:active { background:#eef2f7; transform:scale(0.95); }
+#fabBtn { width:60px; height:60px; border-radius:50%; background:#1a237e; color:white; border:none; box-shadow:0 4px 12px rgba(0,0,0,0.3); font-size:24px; cursor:pointer; display:flex; justify-content:center; align-items:center; transition:0.3s; }
+
+.pe-table { width:100%; margin-bottom: 15px; border-collapse: collapse; font-size: 15px; }
+.pe-table th, .pe-table td { border: 1px solid #ddd; padding: 10px 5px; text-align: center; }
+.pe-table th { background-color: #f0f4ff; color: #1a237e; }
+.pe-table td input { width: 80px; padding: 6px; text-align: right; border: 1px solid #ccc; border-radius: 4px; font-weight: bold; }
+.pe-table .grand-total-row td { font-weight: bold; font-size: 18px; color: #2e7d32; background: #e8f5e9; }
+
+#summaryCardForShare {
+    position: absolute;
+    left: -9999px;
+    top: -9999px;
+    width: 450px;
+    background: #fff;
+    padding: 30px;
+    border-radius: 15px;
+    border: 2px solid #1a237e;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:80vh; text-align:center; padding:20px;">
+    <h1 style="color:#1a237e; font-size:28px; margin-bottom:10px;">🪟 Window & Door App</h1>
+    <p style="color:#666; margin-bottom:30px;">Save your data to cloud. Data stays safe even after app uninstall.</p>
+    <button onclick="loginWithGoogle()" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; border:2px solid #ccc; padding:14px; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.1); width:100%;">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="24" height="24" alt="Google">
+        Sign in with Google
+    </button>
+    <div style="margin-top:20px;">
+        <button onclick="goHome()" style="background:none; border:none; color:#666; text-decoration:underline; cursor:pointer;">Skip Login (Offline Mode)</button>
+    </div>
+</div>
+
+<div id="homeScreen">
+    <h1>🏠 Window & Door App</h1>
+    <button class="action-btn btn-home" onclick="showCreateList()">➕ Create New Project</button>
+    <button class="action-btn btn-home" style="background:#ff9800;" onclick="openSavedList()">📁 Saved Projects</button>
+    <button class="action-btn btn-home" style="background:#e91e63; margin-top:10px;" onclick="openPendingList()">💸 Pending Payments</button>
+    
+    <button class="action-btn btn-home" style="background:#673AB7; margin-top:10px;" onclick="openAttendanceList()">👷 Worker Attendance</button>
+    
+    <button class="action-btn" style="background:#d32f2f; margin-top:20px;" onclick="logoutUser()">🚪 Logout</button>
+</div>
+
+<!-- ATTENDANCE SCREENS -->
+<div id="attendanceScreen">
+    <h1>👷 Worker Attendance</h1>
+    <button class="action-btn btn-add" onclick="openAddWorkerModal()">➕ Add New Worker</button>
+    <div id="workerList" style="margin-bottom:15px;"></div>
+    <button class="action-btn btn-back" onclick="goHome()">⬅️ Back to Home</button>
+</div>
+
+<div id="workerDetailsScreen">
+    <h1 id="workerNameTitle" style="font-size:20px;">👷 Worker Details</h1>
+    
+    <div class="card" style="padding:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <button onclick="changeMonth(-1)" style="background:none; border:none; font-size:20px; cursor:pointer; color:#1a237e;"><i class="fas fa-chevron-left"></i></button>
+            <h3 id="currentMonthYear" style="margin:0; border:none; padding:0; font-size:16px;">Month Year</h3>
+            <button onclick="changeMonth(1)" style="background:none; border:none; font-size:20px; cursor:pointer; color:#1a237e;"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        
+        <div style="display:grid; grid-template-columns:repeat(7, 1fr); gap:5px; text-align:center; font-size:12px; font-weight:bold; margin-bottom:5px; color:#666;">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendarGrid" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:5px;"></div>
+    </div>
+
+    <div class="card" id="monthSummaryCard" style="background:#f0f4ff; border:2px solid #1a237e;">
+        <h3 style="color:#1a237e; border:none; padding:0; margin-bottom:10px;">📊 Month Summary</h3>
+        <div style="display:flex; justify-content:space-between; font-weight:bold; margin-bottom:5px;">
+            <span>Present: <span style="color:#2e7d32;" id="sumPresent">0</span></span>
+            <span>Absent: <span style="color:#c62828;" id="sumAbsent">0</span></span>
+            <span>Half Day: <span style="color:#ff9800;" id="sumHalf">0</span></span>
+        </div>
+        
+        <div style="font-weight:bold; font-size:14px; color:#555; margin-top:10px; padding-top:10px; border-top:1px dashed #ccc; display:flex; justify-content:space-between;">
+            <span>Daily Wage:</span> <span>₹<span id="sumWage">0</span></span>
+        </div>
+        <div style="font-weight:bold; font-size:14px; color:#2e7d32; display:flex; justify-content:space-between; margin-top:5px;">
+            <span>Total Earning:</span> <span>₹<span id="sumEarning">0</span></span>
+        </div>
+        <div style="font-weight:bold; font-size:14px; color:#c62828; display:flex; justify-content:space-between; margin-top:5px;">
+            <span>(-) Total Advance:</span> <span>₹<span id="sumAdvance">0</span></span>
+        </div>
+        <div style="font-weight:bold; font-size:18px; color:#1a237e; display:flex; justify-content:space-between; margin-top:10px; padding-top:5px; border-top:2px solid #1a237e;">
+            <span>Net Payable:</span> <span>₹<span id="sumNetPayable">0</span></span>
+        </div>
+    </div>
+
+    <button class="action-btn" style="background:#25D366; color:white;" onclick="shareWorkerSummaryWA()">💬 Send Update on WhatsApp</button>
+    <button class="action-btn btn-back" onclick="openAttendanceList()">⬅️ Back to Workers List</button>
+</div>
+
+<!-- MODALS -->
+<div id="addWorkerModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Add New Worker</h2>
+        <div class="row"><input type="text" id="newWorkerName" placeholder="Worker Name" autocomplete="off"></div>
+        <div class="row"><input type="tel" id="newWorkerMobile" placeholder="Mobile Number (WhatsApp)" autocomplete="off"></div>
+        <div class="row"><input type="number" id="newWorkerWage" placeholder="Daily Wage (₹)" autocomplete="off"></div>
+        <div class="modal-buttons">
+            <button onclick="closeModal('addWorkerModal')" class="btn-cancel">Cancel</button>
+            <button onclick="saveNewWorker()" class="btn-create">Save</button>
+        </div>
+    </div>
+</div>
+
+<div id="markAttendanceModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 id="markDateTitle">Update Attendance</h2>
+        
+        <p style="font-size:13px; font-weight:bold; margin-bottom:5px; color:#555; text-align:left;">Status:</p>
+        <div class="row" style="margin-bottom:15px;">
+            <button class="cat-btn" id="btnStatusP" onclick="setAttendanceStatus('P')" style="border-color:#2e7d32; color:#2e7d32;">Present</button>
+            <button class="cat-btn" id="btnStatusA" onclick="setAttendanceStatus('A')" style="border-color:#c62828; color:#c62828;">Absent</button>
+            <button class="cat-btn" id="btnStatusH" onclick="setAttendanceStatus('H')" style="border-color:#ff9800; color:#ff9800;">Half Day</button>
+        </div>
+
+        <div class="row">
+            <input type="number" id="dailyAdvance" placeholder="Advance Amount (₹)" autocomplete="off">
+        </div>
+        <div class="row">
+            <input type="text" id="dailyRemark" placeholder="Remark (Optional)" autocomplete="off">
+        </div>
+
+        <div class="modal-buttons" style="margin-top: 15px;">
+            <button onclick="closeModal('markAttendanceModal')" class="btn-cancel">Cancel</button>
+            <button onclick="saveDailyAttendance()" class="btn-create" style="background:#1a237e;">Save</button>
+        </div>
+    </div>
+</div>
+
+<div id="pendingListScreen">
+    <h1>💸 Pending Payments</h1>
+    <div id="pendingProjectsList" style="margin-bottom:15px;"></div>
+    <button class="action-btn btn-back" onclick="goHome()">⬅️ Back to Home</button>
+</div>
+
+<div id="imagePreviewModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>📸 Image Ready</h2>
+        <p style="color:#d32f2f; font-weight:bold; font-size:14px;">Long press on image and tap "Save Image".</p>
+        <div style="border: 3px dashed #1a237e; padding: 5px; border-radius: 8px; margin-bottom: 15px;">
+            <img id="previewImg" src="" alt="Preview">
+        </div>
+        <button onclick="closeModal('imagePreviewModal')" class="btn-create" style="width:100%;">Close</button>
+    </div>
+</div>
+
+<div id="projectNameModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Create New Project</h2>
+        <p>Enter a name for this project</p>
+        <input type="text" id="newProjectNameInput" placeholder="e.g. Sahil Villa" autocomplete="off">
+        <div class="modal-buttons">
+            <button id="btnCancelProject" class="btn-cancel">Cancel</button>
+            <button onclick="confirmCreateProject()" class="btn-create">Create</button>
+        </div>
+    </div>
+</div>
+
+<div id="saveDesignModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Save Design</h2>
+        <p>Enter a name for this design</p>
+        <input type="text" id="designNameInput" placeholder="e.g. 4 Panel Window" autocomplete="off">
+        <div class="modal-buttons">
+            <button onclick="closeModal('saveDesignModal')" class="btn-cancel">Cancel</button>
+            <button onclick="confirmSaveDesign()" class="btn-create">Save</button>
+        </div>
+    </div>
+</div>
+
+<div id="confirmModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 id="confirmTitle">Confirm</h2>
+        <p id="confirmMsg">Are you sure?</p>
+        <div class="modal-buttons">
+            <button id="btnCancelConfirm" class="btn-cancel">Cancel</button>
+            <button id="confirmBtn" class="btn-danger">OK</button>
+        </div>
+    </div>
+</div>
+
+<div id="appAlertModal" class="modal-overlay">
+    <div class="modal-content" style="border-top: 5px solid #c62828;">
+        <h2 id="appAlertTitle" style="color: #c62828;">⚠️ Alert</h2>
+        <p id="appAlertMsg" style="font-weight: bold; color: #333;"></p>
+        <div class="modal-buttons">
+            <button onclick="closeModal('appAlertModal')" class="btn-create" style="width:100%; background: #1a237e;">OK, Got it</button>
+        </div>
+    </div>
+</div>
+
+<div id="priceEstimateModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 450px;">
+        <h2 id="peTitle" style="color: #2e7d32;">💰 Price Estimate</h2>
+        <div id="peTableContainer"></div>
+        <div class="modal-buttons">
+            <button onclick="savePriceEstimate()" class="btn-create" style="width:100%; background: #2e7d32;">Save</button>
+        </div>
+    </div>
+</div>
+
+<div id="editItemModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 id="editModalTitle">Edit Item</h2>
+        <div class="row">
+            <input type="number" id="editW" placeholder="Width" autocomplete="off">
+            <input type="number" id="editH" placeholder="Height" autocomplete="off">
+        </div>
+        
+        <div id="editWindowInputs" class="row">
+            <input type="number" id="editD" placeholder="D (Design)" autocomplete="off">
+            <input type="number" id="editJ" placeholder="J (Jaali)" autocomplete="off">
+        </div>
+
+        <div id="editDoorInputs" style="display:none;">
+            <div class="row">
+                <button class="door-type-btn" id="editTypeMain" onclick="selectEditDoorType('Main', event)">Main</button>
+                <button class="door-type-btn" id="editTypeBath" onclick="selectEditDoorType('Bathroom', event)">Bathroom</button>
+                <button class="door-type-btn" id="editTypeRoom" onclick="selectEditDoorType('Room', event)">Room</button>
+                <button class="door-type-btn" id="editTypeJaali" onclick="selectEditDoorType('Jaali', event)">Jaali</button>
+                <button class="door-type-btn" id="editTypeSlide" onclick="selectEditDoorType('Slide', event)">Slide</button>
+            </div>
+        </div>
+
+        <div class="modal-buttons" style="margin-top: 15px;">
+            <button onclick="closeModal('editItemModal')" class="btn-cancel">Cancel</button>
+            <button onclick="saveEditItem()" class="btn-create">Save</button>
+        </div>
+    </div>
+</div>
+
+<div id="savedListScreen">
+    <h1>📁 Saved Projects</h1>
+    <div id="savedProjectsList" style="margin-bottom:15px;"></div>
+    <button class="action-btn" style="background:#ff9800;" onclick="openRecycleBin()">🗑️ Recycle Bin</button>
+</div>
+
+<div id="recycleBinScreen">
+    <h1>🗑️ Recycle Bin</h1>
+    <p style="text-align:center; font-size:12px; color:#666; margin-bottom:15px;">Deleted projects stay here for 30 days</p>
+    <div id="recycleBinList" style="margin-bottom:15px;"></div>
+</div>
+
+<div id="calculatorScreen">
+    <h1 id="mainTitle" style="font-size:20px;">🪟 Windows</h1>
+    
+    <div class="category-tabs" id="categoryTabs">
+        <button class="cat-btn active" id="tab-windows" onclick="switchCategory('windows')">🪟 Windows</button>
+        <button class="cat-btn" id="tab-doors" onclick="switchCategory('doors')">🚪 Doors</button>
+    </div>
+    
+    <div class="card" id="inputCard">
+        <h3 id="inputCardTitle">Add New Size</h3>
+        <div class="row"><select id="floorSelect"></select></div>
+        <div class="row">
+            <input type="number" id="width" placeholder="Width" autocomplete="off">
+            <input type="number" id="height" placeholder="Height" autocomplete="off">
+        </div>
+
+        <div id="windowInputs">
+            <div class="row">
+                <input type="number" id="design" placeholder="D (Design)" autocomplete="off">
+                <input type="number" id="jaali" placeholder="J (Jaali)" autocomplete="off">
+            </div>
+        </div>
+
+        <div id="doorInputs" style="display:none;">
+            <p style="font-size:14px; font-weight:bold; margin-bottom:8px; color:#555;">Select Door Type:</p>
+            <div class="row" style="margin-bottom:10px;">
+                <button class="door-type-btn active" id="typeMain" onclick="selectDoorType('Main', event)">Main</button>
+                <button class="door-type-btn" id="typeBath" onclick="selectDoorType('Bathroom', event)">Bathroom</button>
+                <button class="door-type-btn" id="typeRoom" onclick="selectDoorType('Room', event)">Room</button>
+                <button class="door-type-btn" id="typeJaali" onclick="selectDoorType('Jaali', event)">Jaali</button>
+                <button class="door-type-btn" id="typeSlide" onclick="selectDoorType('Slide', event)">Slide</button>
+            </div>
+        </div>
+
+        <button class="action-btn btn-add" onclick="addWindow()">➕ Add Item</button>
+    </div>
+    
+    <div id="captureArea">
+        <div id="custDisplay"></div>
+        <div id="floorsContainer"></div>
+    </div>
+
+    <div id="createOnlyButtons">
+        <button class="action-btn" style="background:#00bcd4; color:white;" onclick="addNextFloor()">➕ Add Next Floor</button>
+        <button class="action-btn btn-design" id="quickDesignBtn" onclick="openDesignPage()">🎨 Design Draw / View</button>
+    </div>
+
+    <div class="grand-total-card" id="grandTotalSection" style="display:none;">
+        <h2 id="grandTotalTitle">🏢 Total All Windows</h2>
+        <div class="total-number" id="grandTotalCount">0</div>
+    </div>
+    
+    <div class="card" id="actionSection" style="display:none;">
+        <button class="action-btn btn-img" id="downloadBtn" onclick="downloadImage()">📸 Save Image</button>
+        <button class="action-btn btn-save" id="saveProjectBtn" onclick="saveProjectData(true); openSavedList(); showToast('Project Saved!')">💾 Save Project</button>
+    </div>
+</div>
+
+<div id="fabMenu">
+    <div id="fabOptions">
+        <button class="fab-option-btn" onclick="openPriceEstimate()">
+            <i class="fas fa-calculator" style="color:#2196F3;"></i> Price Estimate
+        </button>
+        <button class="fab-option-btn" onclick="downloadImage()">
+            <i class="fas fa-camera" style="color:#ff9800;"></i> Save Image
+        </button>
+        <button class="fab-option-btn" onclick="copyForAI()">
+            <i class="fas fa-copy" style="color:#4caf50;"></i> <span id="fabCopyText">Copy for AI</span>
+        </button>
+    </div>
+    <button id="fabBtn" onclick="toggleFab()">
+        <i class="fas fa-bars" id="fabIcon"></i>
+    </button>
+</div>
+
+<div id="designPage">
+    <h1 id="designTitle" style="font-size:20px;">🎨 Design Studio (Windows)</h1>
+    <div class="card" style="margin-bottom:10px; padding:10px; border:2px solid #9c27b0;">
+        <h3 style="font-size:15px; margin-bottom:8px; color:#9c27b0;">📁 My Saved Designs</h3>
+        <div id="libraryList" style="max-height:120px; overflow-y:auto; margin-bottom:8px;">
+            <p style="font-size:12px; color:#666;">No designs saved yet.</p>
+        </div>
+        <button class="action-btn" style="background:#9c27b0; color:white; padding:10px; font-size:14px;" onclick="saveDesignToLibrary()">💾 Save Current Design to Library</button>
+    </div>
+    <div class="card" style="margin-bottom:10px; padding:10px;">
+        <p style="font-size:12px; font-weight:bold; color:#e91e63; margin-bottom:8px;">⚡ Quick Templates</p>
+        <div style="display:flex; gap:5px; overflow-x:auto; padding-bottom:5px;">
+            <button class="tool-btn" style="background:#ff9800; color:white; border:none; min-width:80px;" onclick="applyTemplate('2panel')">2 Panel</button>
+            <button class="tool-btn" style="background:#ff9800; color:white; border:none; min-width:80px;" onclick="applyTemplate('3panel')">3 Panel</button>
+            <button class="tool-btn" style="background:#ff9800; color:white; border:none; min-width:80px;" onclick="applyTemplate('4panel')">4 Panel</button>
+            <button class="tool-btn" style="background:#ff9800; color:white; border:none; min-width:80px;" onclick="applyTemplate('arch')">Arch Door</button>
+        </div>
+    </div>
+    <div class="draw-tools">
+        <button class="tool-btn" onclick="setTool('vline', event)">║ Vertical Line</button>
+        <button class="tool-btn" onclick="setTool('hline', event)">═ Horizontal Line</button>
+        <button class="tool-btn" onclick="setTool('arch_up', event)">◯ Arch Up</button>
+        <button class="tool-btn" onclick="setTool('arch_down', event)">◯ Arch Down</button>
+        <button class="tool-btn" onclick="setTool('box', event)">🔲 Mesh (Box)</button>
+        <button class="tool-btn danger active" id="btnToggleFrame" onclick="toggleFrame(event)">❌ Remove Frame</button>
+    </div>
+    <div class="canvas-container"><canvas id="designCanvas"></canvas></div>
+    <div style="display:flex; gap:10px; margin-bottom:10px;">
+        <button class="action-btn btn-undo" style="flex:1; padding:10px; font-size:16px;" onclick="undoAction()">↩️ Undo</button>
+        <button class="action-btn btn-redo" style="flex:1; padding:10px; font-size:16px;" onclick="redoAction()">↪️ Redo</button>
+        <button class="action-btn" style="flex:1; padding:10px; font-size:16px; background:#c62828; color:white;" onclick="clearCanvas()">🗑️ Clear</button>
+    </div>
+    <div id="controlPanel">
+        <p style="text-align:center; font-size:12px; font-weight:bold; color:#ff9800; margin-bottom:8px;" id="selectedShapeTitle">Adjust Shape:</p>
+        <div class="slider-box">
+            <label>⬅️ ➡️ Move Left / Right</label>
+            <input type="range" id="sldX" min="0" max="500" oninput="applySliderChange()">
+        </div>
+        <div class="slider-box">
+            <label>⬆️ ⬇️ Move Up / Down</label>
+            <input type="range" id="sldY" min="0" max="500" oninput="applySliderChange()">
+        </div>
+        <div class="slider-box">
+            <label>↔️ Width (Size)</label>
+            <input type="range" id="sldW" min="20" max="500" oninput="applySliderChange()">
+        </div>
+        <div class="slider-box" id="heightBox">
+            <label>↕️ Height (Size)</label>
+            <input type="range" id="sldH" min="20" max="500" oninput="applySliderChange()">
+        </div>
+        <div class="action-grid">
+            <button class="action-btn-small btn-dup" onclick="duplicateShape()">👯 Duplicate</button>
+            <button class="action-btn-small btn-lock" id="btnLock" onclick="toggleLock()">🔓 Lock</button>
+            <button class="action-btn-small btn-del" style="grid-column: span 2;" onclick="deleteSelected()">🗑️ Delete Shape</button>
+        </div>
+    </div>
+    <button class="action-btn btn-img" onclick="downloadDesign()" style="margin-top:15px;">📸 Save Design Image</button>
+    <button class="action-btn btn-save" onclick="saveAndCloseDesign()" style="margin-top:10px;">💾 Save Design</button>
+</div>
+
+<div id="customerPage">
+    <h1>👤 Customer Details</h1>
+    <div class="card">
+        <div class="row"><input type="text" id="cName" placeholder="Customer Name" autocomplete="off"></div>
+        <div class="row"><input type="tel" id="cMobile" placeholder="Mobile Number" autocomplete="off"></div>
+        <div class="row"><textarea id="cAddress" placeholder="Address"></textarea></div>
+        <div class="row"><input type="date" id="cDate"></div>
+        <div class="row">
+            <input type="number" id="cTotal" placeholder="Total Amount" oninput="calcRem()" autocomplete="off">
+            <input type="number" id="cAdv" placeholder="Advance" oninput="calcRem()" autocomplete="off">
+            <input type="number" id="cRem" placeholder="Remaining" readonly style="background:#f0f0f0; color:red; font-weight:bold;" autocomplete="off">
+        </div>
+        <div class="row"><textarea id="cRemarks" placeholder="Remarks"></textarea></div>
+        <button class="action-btn btn-save" onclick="saveCust()">💾 Save Details</button>
+    </div>
+</div>
+
+<div id="summaryCardForShare">
+    <div style="text-align: center; border-bottom: 2px solid #1a237e; padding-bottom: 10px; margin-bottom: 15px;">
+        <h2 style="color: #1a237e; margin: 0; font-size: 24px;">🏠 Window & Door App</h2>
+        <p style="color: #666; margin: 5px 0 0 0; font-size: 14px;">Payment Reminder Summary</p>
+    </div>
+    
+    <div style="font-size: 16px; line-height: 1.8; color: #333;">
+        <p><b>Date:</b> <span id="sum_date"></span></p>
+        <p><b>Customer Name:</b> <span id="sum_name" style="font-weight: bold; color: #1a237e;"></span></p>
+        <p><b>Mobile:</b> <span id="sum_mobile"></span></p>
+    </div>
+
+    <div style="background: #e8f5e9; border: 2px solid #2e7d32; border-radius: 8px; padding: 15px; margin-top: 20px; text-align: center;">
+        <p style="margin: 0; color: #2e7d32; font-size: 16px; font-weight: bold;">Total Pending Amount</p>
+        <h1 id="sum_amount" style="margin: 5px 0 0 0; color: #c62828; font-size: 36px; font-weight: bold;"></h1>
+    </div>
+    
+    <p style="text-align: center; margin-top: 20px; font-size: 12px; color: #999;">
+        Kindly clear the dues at your earliest convenience.
+    </p>
+</div>
+
+<script>
+document.getElementById('loginScreen').style.display = 'flex';
+</script>
+
+<script>
+// ============ FIREBASE + CORE + NAVIGATION ============
+const firebaseConfig = {
+  apiKey: "AIzaSyB4oqDQpMd-eciLPV6QjwCtM-z7ro9q0PM",
+  authDomain: "wood-list-56e52.firebaseapp.com",
+  projectId: "wood-list-56e52",
+  storageBucket: "wood-list-56e52.firebasestorage.app",
+  messagingSenderId: "786857814001",
+  appId: "1:786857814001:web:f9ec0b95d51220f1538650"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const provider = new firebase.auth.GoogleAuthProvider();
+
+let currentUser = null;
+let projects = JSON.parse(localStorage.getItem('savedProjects') || '[]');
+let deletedProjects = JSON.parse(localStorage.getItem('deletedProjects') || '[]');
+let workers = JSON.parse(localStorage.getItem('savedWorkers') || '[]');
+
+let activeProjectIndex = -1; 
+let currentCategory = 'windows';
+let appData = { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }], designs: { windows: [], doors: [] } };
+let cData = { name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' };
+let projectName = "";
+let screenStack = ['homeScreen'];
+let isReadOnlyMode = false; 
+
+let selectedDoorType = 'Main';
+let selectedEditDoorType = 'Main';
+
+let priceData = {
+    windows: { Design: 0, Jaali: 0 },
+    doors: { Main: 0, Bathroom: 0, Room: 0, Jaali: 0, Slide: 0 }
+};
+
+// ============ PROFESSIONAL TOAST SYSTEM ============
+window.showToast = (message) => {
+    let toast = document.getElementById('_customToast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = '_customToast';
+        toast.style.cssText = 'position:fixed;top:-60px;left:50%;transform:translateX(-50%);' +
+            'background:#2e7d32;color:#fff;padding:12px 24px;border-radius:30px;' +
+            'font-size:15px;font-weight:bold;z-index:99999;opacity:0;transition:all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);' +
+            'box-shadow:0 6px 16px rgba(0,0,0,0.25);display:flex;align-items:center;gap:8px;pointer-events:none;';
+        document.body.appendChild(toast);
+    }
+    toast.innerHTML = `<i class="fas fa-check-circle" style="font-size:18px;"></i> ${message}`;
+    setTimeout(() => { toast.style.top = '20px'; toast.style.opacity = '1'; }, 50);
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { toast.style.top = '-60px'; toast.style.opacity = '0'; }, 2000);
+};
+
+// ============ PROFESSIONAL ALERT SYSTEM ============
+window.showAppAlert = (title, message) => {
+    document.getElementById('appAlertTitle').innerText = title;
+    document.getElementById('appAlertMsg').innerText = message;
+    document.getElementById('appAlertModal').style.display = 'flex';
+};
+
+function purgeOldDeletions() {
+    const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const before = deletedProjects.length;
+    deletedProjects = deletedProjects.filter(p => (now - p.deletedAt) < thirtyDays);
+    if (deletedProjects.length !== before) {
+        localStorage.setItem('deletedProjects', JSON.stringify(deletedProjects));
+    }
+}
+purgeOldDeletions();
+
+// ============ MOBILE BACK: HISTORY HELPERS ============
+if (!history.state || !history.state.screen) {
+    history.replaceState({ screen: 'homeScreen' }, '');
+}
+
+function pushNavHistory(screenName) {
+    try { history.pushState({ screen: screenName }, ''); } catch(e) {}
+}
+
+// ============ AUTH (FIXED FOR APK - REDIRECT METHOD) ============
+window.loginWithGoogle = () => {
+    auth.signInWithRedirect(provider)
+        .catch((error) => {
+            console.error("Login Redirect Error:", error);
+            showAppAlert("Login Failed", "Google Login error: " + error.message);
+        });
+};
+
+// Redirect Result Handler (UPDATED WITH WORKERS)
+auth.getRedirectResult().then((result) => {
+    if (result.user) {
+        currentUser = result.user;
+        goHome();
+        db.collection("users").doc(result.user.uid).get().then(doc => {
+            if (doc.exists && doc.data().appData) {
+                const data = doc.data().appData;
+                if (data.projects) {
+                    projects = data.projects;
+                    localStorage.setItem('savedProjects', JSON.stringify(projects));
+                }
+                if (data.deletedProjects) {
+                    deletedProjects = data.deletedProjects;
+                    localStorage.setItem('deletedProjects', JSON.stringify(deletedProjects));
+                    purgeOldDeletions();
+                }
+                if (data.workers) {
+                    workers = data.workers;
+                    localStorage.setItem('savedWorkers', JSON.stringify(workers));
+                }
+            }
+        }).catch(e => console.log("Cloud load error", e));
+    }
+}).catch((error) => {
+    console.error("Redirect Result Error:", error);
+});
+
+auth.onAuthStateChanged((user) => {
+    if (user) {
+        currentUser = user;
+        if (document.getElementById('loginScreen').style.display !== 'none') {
+            goHome();
+        }
+    } else {
+        currentUser = null;
+        if (document.getElementById('loginScreen').style.display === 'none') {
+            document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay')) d.style.display = 'none'; });
+            document.getElementById('loginScreen').style.display = 'flex';
+        }
+    }
+});
+
+window.logoutUser = () => {
+    auth.signOut().then(() => { 
+        localStorage.removeItem('savedProjects'); 
+        localStorage.removeItem('deletedProjects'); 
+        localStorage.removeItem('savedWorkers');
+        location.reload(); 
+    }).catch(() => location.reload());
+};
+
+// UPDATED: Include Workers in Cloud Sync
+async function saveToCloud() {
+    if (!currentUser) return; 
+    try { 
+        await db.collection("users").doc(currentUser.uid).set({ 
+            appData: { 
+                projects: projects, 
+                deletedProjects: deletedProjects,
+                workers: workers
+            } 
+        }); 
+    } catch (e) { console.error("Cloud save error: ", e); }
+}
+
+window.goHome = () => {
+    screenStack = ['homeScreen'];
+    isReadOnlyMode = false;
+    document.getElementById('fabMenu').style.display = 'none';
+    document.getElementById('fabOptions').style.display = 'none';
+    document.getElementById('fabIcon').className = 'fas fa-bars';
+    document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+    document.getElementById('homeScreen').style.display = 'block';
+    history.replaceState({ screen: 'homeScreen' }, '');
+};
+
+window.openSavedList = () => {
+    screenStack = ['homeScreen', 'savedListScreen'];
+    document.getElementById('fabMenu').style.display = 'none';
+    document.getElementById('fabOptions').style.display = 'none';
+    document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+    document.getElementById('savedListScreen').style.display = 'block';
+    pushNavHistory('savedListScreen');
+    
+    const listDiv = document.getElementById('savedProjectsList');
+    if (projects.length === 0) listDiv.innerHTML = "<p style='text-align:center; color:#666;'>No projects saved yet.</p>";
+    else {
+        listDiv.innerHTML = projects.map((p, index) => `
+            <div class="saved-item" onclick="openProject(${index}, true)">
+                <div>📁 ${p.name}</div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button onclick="event.stopPropagation(); askDeleteProject(${index})" style="background:none; border:none; font-size:20px; cursor:pointer; color:#c62828;">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+    }
+};
+
+window.openPendingList = () => {
+    screenStack = ['homeScreen', 'pendingListScreen'];
+    document.getElementById('fabMenu').style.display = 'none';
+    document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+    document.getElementById('pendingListScreen').style.display = 'block';
+    pushNavHistory('pendingListScreen');
+    
+    const listDiv = document.getElementById('pendingProjectsList');
+    let pendingArray = [];
+    
+    projects.forEach((p, index) => {
+        if (p.cData) {
+            let remVal = parseFloat(p.cData.rem) || 0;
+            if (remVal !== 0) { 
+                let pendingAmt = Math.abs(remVal); 
+                if (pendingAmt > 0) {
+                    pendingArray.push({
+                        index: index,
+                        name: p.cData.name || 'No Name',
+                        mobile: p.cData.mobile || 'No Number',
+                        pendingAmt: pendingAmt
+                    });
+                }
+            }
+        }
+    });
+    
+    pendingArray.sort((a, b) => b.pendingAmt - a.pendingAmt);
+
+    let pendingHtml = '';
+    pendingArray.forEach(item => {
+        pendingHtml += `
+            <div class="saved-item" style="border-left-color:#e91e63; cursor:default;">
+                <div style="flex:1;">
+                    <div style="font-size:16px; color:#1a237e;">👤 ${item.name}</div>
+                    <div style="font-size:13px; color:#666; font-weight:normal; margin-top:4px;">📱 ${item.mobile}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="font-size:18px; color:#c62828; font-weight:bold; margin-right:5px;">₹${item.pendingAmt}</div>
+                    <button onclick="sendWhatsAppReminder('${item.name}', '${item.mobile}', ${item.pendingAmt})" style="background:#25D366; color:white; border:none; padding:8px; border-radius:6px; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+                        <i class="fab fa-whatsapp"></i>
+                    </button>
+                    <button onclick="openPendingProjectCust(${item.index})" style="background:#1a237e; color:white; border:none; padding:8px 10px; border-radius:6px; font-size:12px; cursor:pointer; font-weight:bold; display:flex; align-items:center; gap:4px;">
+                        View <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+    
+    if (pendingHtml === '') {
+        listDiv.innerHTML = "<p style='text-align:center; color:#666; padding:20px;'>No pending payments found.</p>";
+    } else {
+        listDiv.innerHTML = pendingHtml;
+    }
+};
+
+window.sendWhatsAppReminder = async (name, mobile, amount) => {
+    if (!mobile || mobile === 'No Number') {
+        return showAppAlert('No Mobile', 'Customer mobile number is missing.');
+    }
+
+    showToast('Generating Summary Image...');
+
+    let cleanMobile = mobile.replace(/\D/g, '');
+    if (cleanMobile.length === 10) cleanMobile = '91' + cleanMobile;
+
+    let msgText = `Hello ${name}, your pending amount is ₹${amount}. Kindly clear the dues. Thank you!`;
+
+    document.getElementById('sum_name').innerText = name;
+    document.getElementById('sum_mobile').innerText = mobile;
+    document.getElementById('sum_amount').innerText = '₹' + amount;
+    document.getElementById('sum_date').innerText = new Date().toLocaleDateString();
+    
+    let summaryDiv = document.getElementById('summaryCardForShare');
+    summaryDiv.style.display = 'block';
+
+    try {
+        const canvas = await html2canvas(summaryDiv, { scale: 2 });
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const file = new File([blob], `Pending_${name}.png`, { type: blob.type });
+
+        summaryDiv.style.display = 'none';
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+                files: [file],
+                title: 'Payment Reminder',
+                text: msgText
+            });
+        } else {
+            showAppAlert("Sharing Not Supported", "Your device doesn't support direct image sharing. Sending text message only.");
+            let waAppUrl = `whatsapp://send?phone=${cleanMobile}&text=${encodeURIComponent(msgText)}`;
+            window.location.href = waAppUrl;
+        }
+    } catch (error) {
+        console.error("Sharing failed:", error);
+        summaryDiv.style.display = 'none';
+        let waAppUrl = `whatsapp://send?phone=${cleanMobile}&text=${encodeURIComponent(msgText)}`;
+        window.location.href = waAppUrl;
+    }
+};
+
+window.openPendingProjectCust = (index) => {
+    try {
+        activeProjectIndex = index;
+        projectName = projects[index].name;
+        
+        let loadedData = projects[index].data ? JSON.parse(JSON.stringify(projects[index].data)) : { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }], designs: { windows: [], doors: [] } };
+        if (!loadedData.designs) loadedData.designs = { windows: [], doors: [] };
+        
+        appData = loadedData;
+        cData = projects[index].cData || { name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' };
+        
+        screenStack = ['homeScreen', 'pendingListScreen', 'customerPage'];
+        document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+        document.getElementById('customerPage').style.display = 'block';
+        pushNavHistory('customerPage');
+        
+        document.getElementById('cName').value = cData.name || '';
+        document.getElementById('cMobile').value = cData.mobile || '';
+        document.getElementById('cAddress').value = cData.address || '';
+        document.getElementById('cDate').value = cData.date || new Date().toISOString().split('T')[0];
+        document.getElementById('cTotal').value = cData.total || '';
+        document.getElementById('cAdv').value = cData.adv || '';
+        document.getElementById('cRem').value = cData.rem || '';
+        document.getElementById('cRemarks').value = cData.remarks || '';
+        
+    } catch(e) { 
+        console.error("Open Pending Error:", e);
+        showAppAlert("Data Error", "This project data cannot be opened right now."); 
+    }
+};
+
+window.openProject = (index, readOnly = false) => {
+    try {
+        activeProjectIndex = index;
+        projectName = projects[index].name;
+        isReadOnlyMode = readOnly;
+        
+        let loadedData = projects[index].data ? JSON.parse(JSON.stringify(projects[index].data)) : { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }], designs: { windows: [], doors: [] } };
+        
+        if (!loadedData.designs) loadedData.designs = { windows: [], doors: [] };
+        if (!loadedData.windows || !Array.isArray(loadedData.windows) || loadedData.windows.length === 0) loadedData.windows = [{ id: 1, items: [] }];
+        if (!loadedData.doors || !Array.isArray(loadedData.doors) || loadedData.doors.length === 0) loadedData.doors = [{ id: 1, items: [] }];
+        
+        if (loadedData.windows.designLines && loadedData.windows.designLines.length > 0) {
+            loadedData.designs.windows = loadedData.windows.designLines;
+            delete loadedData.windows.designLines;
+        }
+        if (loadedData.doors.designLines && loadedData.doors.designLines.length > 0) {
+            loadedData.designs.doors = loadedData.doors.designLines;
+            delete loadedData.doors.designLines;
+        }
+        
+        appData = loadedData;
+        cData = projects[index].cData || { name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' };
+        currentCategory = 'windows';
+        
+        screenStack = ['homeScreen', 'savedListScreen', 'calculatorScreen'];
+        openCategory('windows');
+        
+    } catch(e) { 
+        console.error("Open Project Error:", e);
+        showAppAlert("Data Error", "This project data cannot be opened right now."); 
+        openSavedList(); 
+    }
+};
+
+window.openCategory = (cat) => {
+    switchCategory(cat);
+    if(!screenStack.includes('calculatorScreen')) screenStack.push('calculatorScreen');
+    document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+    document.getElementById('calculatorScreen').style.display = 'block';
+    pushNavHistory('calculatorScreen');
+};
+
+window.goBack = () => {
+    if (screenStack.length > 1) {
+        screenStack.pop();
+        let prev = screenStack[screenStack.length - 1];
+        document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+        document.getElementById(prev).style.display = 'block';
+    } else {
+        goHome();
+    }
+};
+
+window.showCreateList = () => {
+    activeProjectIndex = -1;
+    document.getElementById('newProjectNameInput').value = '';
+    document.getElementById('projectNameModal').style.display = 'flex';
+};
+
+window.confirmCreateProject = () => {
+    let name = document.getElementById('newProjectNameInput').value.trim();
+    if (!name) return showAppAlert("Error", "Please enter a project name!");
+    projectName = name;
+    document.getElementById('projectNameModal').style.display = 'none';
+    
+    appData = { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }], designs: { windows: [], doors: [] } };
+    cData = { name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' };
+    
+    activeProjectIndex = -1; 
+    isReadOnlyMode = false; 
+    currentCategory = 'windows';
+    
+    screenStack = ['homeScreen'];
+    openCategory('windows');
+};
+document.getElementById('btnCancelProject').onclick = () => document.getElementById('projectNameModal').style.display = 'none';
+
+window.askDeleteProject = (index) => {
+    showConfirm("Move to Recycle Bin?", "This project will be kept for 30 days in Recycle Bin.", "Move", () => {
+        const proj = projects.splice(index, 1)[0];
+        proj.deletedAt = Date.now();
+        deletedProjects.push(proj);
+        localStorage.setItem('savedProjects', JSON.stringify(projects));
+        localStorage.setItem('deletedProjects', JSON.stringify(deletedProjects));
+        saveToCloud(); 
+        openSavedList();
+    }, true);
+};
+
+window.openRecycleBin = () => {
+    purgeOldDeletions();
+    const listDiv = document.getElementById('recycleBinList');
+    if (deletedProjects.length === 0) {
+        listDiv.innerHTML = "<p style='text-align:center; color:#666;'>Recycle Bin is empty.</p>";
+    } else {
+        listDiv.innerHTML = deletedProjects.map((p, index) => {
+            const daysLeft = Math.ceil((30 * 24 * 60 * 60 * 1000 - (Date.now() - p.deletedAt)) / (24 * 60 * 60 * 1000));
+            return `
+            <div class="saved-item" style="border-left-color:#ff9800; cursor:default;">
+                <div>
+                    <div>📁 ${p.name}</div>
+                    <div class="recycle-info">Auto-delete in ${daysLeft} days</div>
+                </div>
+                <div style="display:flex; gap:5px;">
+                    <button onclick="restoreProject(${index})" style="background:#2e7d32; color:white; border:none; padding:8px 12px; border-radius:6px; font-size:12px; cursor:pointer; font-weight:bold;">↩️ Restore</button>
+                    <button onclick="permanentlyDelete(${index})" style="background:#c62828; color:white; border:none; padding:8px 12px; border-radius:6px; font-size:12px; cursor:pointer; font-weight:bold;">🗑️ Delete</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+    screenStack = ['homeScreen', 'savedListScreen', 'recycleBinScreen'];
+    document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+    document.getElementById('recycleBinScreen').style.display = 'block';
+    pushNavHistory('recycleBinScreen');
+};
+
+window.restoreProject = (index) => {
+    const proj = deletedProjects.splice(index, 1)[0];
+    delete proj.deletedAt;
+    projects.push(proj);
+    localStorage.setItem('savedProjects', JSON.stringify(projects));
+    localStorage.setItem('deletedProjects', JSON.stringify(deletedProjects));
+    saveToCloud();
+    openRecycleBin();
+};
+
+window.permanentlyDelete = (index) => {
+    showConfirm("Delete Forever?", "This action cannot be undone.", "Delete", () => {
+        deletedProjects.splice(index, 1);
+        localStorage.setItem('deletedProjects', JSON.stringify(deletedProjects));
+        saveToCloud();
+        openRecycleBin();
+    }, true);
+};
+</script>
+
+<script>
+// ============ CALCULATOR + CUSTOMER + AI/IMAGE ============
+window.switchCategory = (cat) => {
+    currentCategory = cat;
+    document.getElementById('tab-windows').classList.remove('active');
+    document.getElementById('tab-doors').classList.remove('active');
+    document.getElementById('tab-' + cat).classList.add('active');
+    
+    let title = cat === 'windows' ? '🪟 Windows' : '🚪 Doors';
+    document.getElementById('mainTitle').innerHTML = `${title} - ${projectName}`;
+    document.getElementById('grandTotalTitle').innerHTML = `🏢 Total All ${cat === 'windows' ? 'Windows' : 'Doors'}`;
+
+    if (cat === 'windows') {
+        document.getElementById('windowInputs').style.display = 'block';
+        document.getElementById('doorInputs').style.display = 'none';
+        document.getElementById('inputCardTitle').innerText = 'Add New Window';
+        if(!isReadOnlyMode) document.getElementById('quickDesignBtn').style.display = 'block';
+    } else {
+        document.getElementById('windowInputs').style.display = 'none';
+        document.getElementById('doorInputs').style.display = 'block';
+        document.getElementById('inputCardTitle').innerText = 'Add New Door';
+        document.getElementById('quickDesignBtn').style.display = 'none';
+    }
+
+    if (isReadOnlyMode) {
+        document.getElementById('inputCard').style.display = 'none';
+        document.getElementById('createOnlyButtons').style.display = 'none';
+        document.getElementById('actionSection').style.display = 'none';
+        
+        document.getElementById('fabMenu').style.display = 'flex';
+        const copyTxt = document.getElementById('fabCopyText');
+        if(copyTxt) copyTxt.innerText = cat === 'windows' ? 'Copy Windows for AI' : 'Copy Doors for AI';
+    } else {
+        document.getElementById('inputCard').style.display = 'block';
+        document.getElementById('createOnlyButtons').style.display = 'block';
+        document.getElementById('actionSection').style.display = 'block';
+        
+        document.getElementById('fabMenu').style.display = 'none';
+    }
+
+    renderDropdown();
+    renderCustDisplay();
+    render();
+};
+
+window.toggleFab = () => {
+    const opts = document.getElementById('fabOptions');
+    const icon = document.getElementById('fabIcon');
+    if (opts.style.display === 'none' || opts.style.display === '') {
+        opts.style.display = 'flex';
+        icon.className = 'fas fa-times';
+    } else {
+        opts.style.display = 'none';
+        icon.className = 'fas fa-bars';
+    }
+};
+
+window.openPriceEstimate = () => {
+    toggleFab(); 
+    
+    let title = currentCategory === 'windows' ? '💰 Price Estimate (Windows)' : '💰 Price Estimate (Doors)';
+    document.getElementById('peTitle').innerText = title;
+    
+    let types = [];
+    if(currentCategory === 'windows') types = ['Design', 'Jaali'];
+    else types = ['Main', 'Bathroom', 'Room', 'Jaali', 'Slide'];
+    
+    let qtyMap = {};
+    types.forEach(t => qtyMap[t] = 0);
+    
+    let floors = appData[currentCategory] || [];
+    floors.forEach(floor => {
+        if(floor.items) {
+            floor.items.forEach(item => {
+                if(currentCategory === 'windows') {
+                    if(item.d > 0) qtyMap['Design'] += item.d;
+                    if(item.j > 0) qtyMap['Jaali'] += item.j;
+                } else {
+                    if(item.type) qtyMap[item.type] = (qtyMap[item.type] || 0) + item.count;
+                }
+            });
+        }
+    });
+    
+    let savedKey = 'priceEstimate_' + currentCategory + '_' + projectName;
+    let savedPrices = localStorage.getItem(savedKey);
+    if(savedPrices) {
+        try {
+            let parsed = JSON.parse(savedPrices);
+            types.forEach(t => {
+                if(parsed[t] !== undefined) priceData[currentCategory][t] = parsed[t];
+            });
+        } catch(e) {}
+    }
+    
+    let html = `<table class="pe-table">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Total Qty</th>
+                <th>1 Price (₹)</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>`;
+        
+    types.forEach(t => {
+        let qty = qtyMap[t];
+        let price = priceData[currentCategory][t] || 0;
+        html += `<tr>
+            <td style="font-weight: bold;">${t}</td>
+            <td class="pe-qty" data-type="${t}" style="font-weight: bold; color: #1a237e;">${qty}</td>
+            <td><input type="number" class="pe-price-input" data-type="${t}" value="${price}" oninput="calculatePriceEstimate()"></td>
+            <td class="pe-total" data-type="${t}" style="font-weight: bold; color: #e91e63;">0</td>
+        </tr>`;
+    });
+    
+    html += `</tbody>
+        <tfoot>
+            <tr class="grand-total-row">
+                <td colspan="3" style="text-align: right;">Grand Total:</td>
+                <td id="pe_grand_total">0</td>
+            </tr>
+        </tfoot>
+    </table>`;
+    
+    document.getElementById('peTableContainer').innerHTML = html;
+    calculatePriceEstimate();
+    document.getElementById('priceEstimateModal').style.display = 'flex';
+};
+
+window.calculatePriceEstimate = () => {
+    let grandTotal = 0;
+    const rows = document.querySelectorAll('.pe-qty');
+    rows.forEach(row => {
+        let type = row.getAttribute('data-type');
+        let qty = parseFloat(row.innerText) || 0;
+        let priceInput = document.querySelector(`.pe-price-input[data-type="${type}"]`);
+        let price = parseFloat(priceInput.value) || 0;
+        let total = qty * price;
+        grandTotal += total;
+        document.querySelector(`.pe-total[data-type="${type}"]`).innerText = total;
+    });
+    document.getElementById('pe_grand_total').innerText = grandTotal;
+};
+
+window.savePriceEstimate = () => {
+    const rows = document.querySelectorAll('.pe-price-input');
+    rows.forEach(input => {
+        let type = input.getAttribute('data-type');
+        let price = parseFloat(input.value) || 0;
+        priceData[currentCategory][type] = price;
+    });
+    
+    let savedKey = 'priceEstimate_' + currentCategory + '_' + projectName;
+    localStorage.setItem(savedKey, JSON.stringify(priceData[currentCategory]));
+    
+    closeModal('priceEstimateModal');
+    showToast('Prices Saved!');
+    
+    let calculatedTotal = updateCustomerTotalFromPrices();
+    if (calculatedTotal > 0) {
+        cData.total = calculatedTotal;
+        let adv = parseFloat(cData.adv) || 0;
+        cData.rem = (adv - cData.total).toFixed(2);
+        
+        if(document.getElementById('customerPage').style.display === 'block') {
+            document.getElementById('cTotal').value = cData.total;
+            document.getElementById('cRem').value = cData.rem;
+        }
+        
+        renderCustDisplay();
+    }
+};
+
+window.selectDoorType = (type, event) => {
+    selectedDoorType = type;
+    document.querySelectorAll('#doorInputs .door-type-btn').forEach(b => b.classList.remove('active'));
+    if(event) event.target.classList.add('active');
+};
+
+function saveProjectData(forceSaveToList = false) {
+    if (isReadOnlyMode) return;
+    
+    if (activeProjectIndex === -1) {
+        if (forceSaveToList) {
+            projects.unshift({ name: projectName, data: appData, cData: cData });
+            activeProjectIndex = 0;
+        } else {
+            return;
+        }
+    } else {
+        if(projects[activeProjectIndex]) {
+            projects[activeProjectIndex].data = appData;
+            projects[activeProjectIndex].cData = cData;
+        }
+    }
+    
+    if (activeProjectIndex !== -1) {
+        localStorage.setItem('savedProjects', JSON.stringify(projects));
+        saveToCloud();
+    }
+}
+
+function renderDropdown() {
+    const select = document.getElementById('floorSelect');
+    select.innerHTML = '';
+    appData[currentCategory].forEach(f => {
+        const option = document.createElement('option');
+        option.value = f.id;
+        option.text = `List ${f.id} (Floor ${f.id})`;
+        select.appendChild(option);
+    });
+    select.value = appData[currentCategory][appData[currentCategory].length - 1].id;
+}
+
+window.addNextFloor = () => {
+    if(isReadOnlyMode) return;
+    const floors = appData[currentCategory];
+    floors.push({ id: floors.length + 1, items: [] });
+    renderDropdown();
+    document.getElementById('floorSelect').value = floors.length;
+    render();
+};
+
+window.addWindow = () => {
+    if(isReadOnlyMode) return;
+    const floorId = parseInt(document.getElementById('floorSelect').value);
+    const floor = appData[currentCategory].find(f => f.id === floorId);
+    const width = parseFloat(document.getElementById('width').value) || 0;
+    const height = parseFloat(document.getElementById('height').value) || 0;
+    
+    if (!height || !width) return showAppAlert("Missing Data", "Width and Height are required!");
+
+    if (currentCategory === 'windows') {
+        const d = parseFloat(document.getElementById('design').value) || 0;
+        const j = parseFloat(document.getElementById('jaali').value) || 0;
+        let qty = d + j;
+        if (qty === 0) qty = 1;
+
+        const existingIndex = floor.items.findIndex(w => w.height === height && w.width === width);
+        if (existingIndex !== -1) {
+            floor.items[existingIndex].d += d;
+            floor.items[existingIndex].j += j;
+            floor.items[existingIndex].count += qty;
+        } else {
+            floor.items.push({ width, height, d, j, count: qty });
+        }
+        ['width','height','design','jaali'].forEach(id => document.getElementById(id).value = '');
+    } else {
+        let qty = 1;
+        const existingIndex = floor.items.findIndex(d => d.height === height && d.width === width && d.type === selectedDoorType);
+        if (existingIndex !== -1) {
+            floor.items[existingIndex].count += qty;
+        } else {
+            floor.items.push({ width, height, type: selectedDoorType, count: qty });
+        }
+        ['width','height'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    render();
+};
+
+let currentEditFloorId = null, currentEditIdx = null;
+
+window.editItem = (floorId, idx) => {
+    if(isReadOnlyMode) return;
+    const item = appData[currentCategory].find(f => f.id === floorId).items[idx];
+    document.getElementById('editW').value = item.width;
+    document.getElementById('editH').value = item.height;
+    
+    if (currentCategory === 'windows') {
+        document.getElementById('editWindowInputs').style.display = 'flex';
+        document.getElementById('editDoorInputs').style.display = 'none';
+        document.getElementById('editD').value = item.d || 0;
+        document.getElementById('editJ').value = item.j || 0;
+    } else {
+        document.getElementById('editWindowInputs').style.display = 'none';
+        document.getElementById('editDoorInputs').style.display = 'block';
+        selectedEditDoorType = item.type || 'Main';
+        
+        document.querySelectorAll('#editDoorInputs .door-type-btn').forEach(b => b.classList.remove('active'));
+        if (selectedEditDoorType === 'Main') document.getElementById('editTypeMain').classList.add('active');
+        if (selectedEditDoorType === 'Bathroom') document.getElementById('editTypeBath').classList.add('active');
+        if (selectedEditDoorType === 'Room') document.getElementById('editTypeRoom').classList.add('active');
+        if (selectedEditDoorType === 'Jaali') document.getElementById('editTypeJaali').classList.add('active');
+        if (selectedEditDoorType === 'Slide') document.getElementById('editTypeSlide').classList.add('active');
+    }
+
+    currentEditFloorId = floorId; currentEditIdx = idx;
+    document.getElementById('editItemModal').style.display = 'flex';
+};
+
+window.selectEditDoorType = (type, event) => {
+    selectedEditDoorType = type;
+    document.querySelectorAll('#editDoorInputs .door-type-btn').forEach(b => b.classList.remove('active'));
+    if(event) event.target.classList.add('active');
+};
+
+window.saveEditItem = () => {
+    if(isReadOnlyMode) return;
+    const item = appData[currentCategory].find(f => f.id === currentEditFloorId).items[currentEditIdx];
+    item.width = parseFloat(document.getElementById('editW').value) || 0;
+    item.height = parseFloat(document.getElementById('editH').value) || 0;
+    
+    if (currentCategory === 'windows') {
+        item.d = parseFloat(document.getElementById('editD').value) || 0;
+        item.j = parseFloat(document.getElementById('editJ').value) || 0;
+        item.count = item.d + item.j || 1;
+    } else {
+        item.type = selectedEditDoorType;
+        if(!item.count) item.count = 1; 
+    }
+
+    document.getElementById('editItemModal').style.display = 'none';
+    render();
+};
+
+window.deleteItem = (floorId, idx) => {
+    if(isReadOnlyMode) return;
+    showConfirm("Delete Item?", "Remove this item from the list?", "Delete", () => {
+        appData[currentCategory].find(f => f.id === floorId).items.splice(idx, 1);
+        render();
+    }, true);
+};
+
+function render() {
+    const floors = appData[currentCategory];
+    const floorsContainer = document.getElementById('floorsContainer');
+    const actionSection = document.getElementById('actionSection');
+    const grandTotalSection = document.getElementById('grandTotalSection');
+
+    let drawingHtml = "";
+    if (appData.designs && appData.designs[currentCategory] && appData.designs[currentCategory].length > 0) {
+        drawingHtml = `<div class="card" style="margin-bottom:12px; text-align:center;">
+            <h3 style="justify-content:center;">🎨 Drawing Design</h3>
+            <img src="${generateDesignImage(appData.designs[currentCategory])}" class="inline-drawing" ${!isReadOnlyMode ? `onclick="openDesignPage()"` : ''}>
+            <p style="font-size:11px; color:#999; margin-top:5px;">${!isReadOnlyMode ? '(Tap to Edit)' : ''}</p>
+        </div>`;
+    }
+
+    let totalItemsCount = 0;
+    floors.forEach(f => totalItemsCount += f.items.length);
+
+    if (totalItemsCount === 0 && drawingHtml === "") {
+        floorsContainer.innerHTML = '';
+        if(!isReadOnlyMode) actionSection.style.display = 'none';
+        grandTotalSection.style.display = 'none';
+        return;
+    }
+
+    let floorsHtml = '';
+    let overallTotal = 0;
+
+    floors.forEach(floor => {
+        if (floor.items.length === 0) return;
+        let floorTotal = 0;
+        floor.items.forEach(w => floorTotal += w.count);
+        overallTotal += floorTotal;
+
+        floorsHtml += `<div class="card" style="margin-bottom:12px;">
+            <h3>📝 Total / List ${floor.id}</h3>
+            <div class="diary-paper" style="padding:5px 10px;">`;
+
+        if (currentCategory === 'windows') {
+            floor.items.forEach((w, idx) => {
+                let typeStr = [];
+                if (w.d > 0) typeStr.push("Design");
+                if (w.j > 0) typeStr.push("Jaali");
+                let designTypeText = typeStr.length > 0 ? typeStr.join(' + ') : '-';
+
+                floorsHtml += `<div class="item-box">
+                    <div class="size">${w.width} × ${w.height}</div>
+                    <div class="type">${designTypeText}</div>
+                    <div class="qty">x${w.count}</div>
+                    ${!isReadOnlyMode ? `<div style="display:flex; gap:5px; margin-left:10px;">
+                        <button onclick="editItem(${floor.id}, ${idx})" style="background:none; border:none; cursor:pointer; font-size:16px;">✏️</button>
+                        <button onclick="deleteItem(${floor.id}, ${idx})" style="background:none; border:none; cursor:pointer; font-size:16px;">🗑️</button>
+                    </div>` : ''}
+                </div>`;
+            });
+        } else {
+            floor.items.forEach((w, idx) => {
+                floorsHtml += `<div class="item-box">
+                    <div class="size">${w.width} × ${w.height}</div>
+                    <div class="type">${w.type || 'Main'}</div>
+                    <div class="qty">x${w.count}</div>
+                    ${!isReadOnlyMode ? `<div style="display:flex; gap:5px; margin-left:10px;">
+                        <button onclick="editItem(${floor.id}, ${idx})" style="background:none; border:none; cursor:pointer; font-size:16px;">✏️</button>
+                        <button onclick="deleteItem(${floor.id}, ${idx})" style="background:none; border:none; cursor:pointer; font-size:16px;">🗑️</button>
+                    </div>` : ''}
+                </div>`;
+            });
+        }
+
+        floorsHtml += `<div class="win-list-item" style="background:#e8f5e9; border-top:2px solid #ccc; margin-top:10px; border-radius:8px;">
+            <div class="w-col" style="text-align:left; font-weight:bold; color:#2e7d32;">Total List ${floor.id}</div>
+            <div class="w-col" style="text-align:right; font-weight:bold; font-size:18px; color:#2e7d32;">${floorTotal}</div>
+        </div></div></div>`;
+    });
+
+    floorsContainer.innerHTML = floorsHtml + drawingHtml;
+    
+    grandTotalSection.style.display = 'block';
+    document.getElementById('grandTotalCount').textContent = overallTotal;
+    
+    if(!isReadOnlyMode) {
+        actionSection.style.display = 'block';
+    }
+}
+
+function generateDesignImage(lines) {
+    if (!lines || lines.length === 0) return "";
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = 400; 
+    tempCanvas.height = 400;
+    const tCtx = tempCanvas.getContext('2d');
+    tCtx.fillStyle = "#ffffff";
+    tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+    lines.forEach(shape => {
+        tCtx.beginPath(); 
+        tCtx.strokeStyle = shape.locked ? '#c62828' : '#1a237e';
+        tCtx.lineWidth = 4; tCtx.lineCap = 'round'; tCtx.lineJoin = 'round';
+
+        if (shape.type === 'frame') { tCtx.lineWidth = 5; tCtx.strokeRect(shape.x, shape.y, shape.w, shape.h); } 
+        else if (shape.type === 'vline') { tCtx.moveTo(shape.x, shape.y1); tCtx.lineTo(shape.x, shape.y2); tCtx.stroke(); } 
+        else if (shape.type === 'hline') { tCtx.moveTo(shape.x1, shape.y); tCtx.lineTo(shape.x2, shape.y); tCtx.stroke(); } 
+        else if (shape.type === 'arch') { 
+            if (shape.direction === 'up') tCtx.arc(shape.x, shape.y, shape.r, Math.PI, 0); 
+            else tCtx.arc(shape.x, shape.y, shape.r, 0, Math.PI); 
+            tCtx.stroke(); 
+        } 
+        else if (shape.type === 'box') { tCtx.strokeRect(shape.x, shape.y, shape.w, shape.h); }
+    });
+
+    return tempCanvas.toDataURL("image/jpeg", 0.8);
+}
+
+window.updateCustomerTotalFromPrices = () => {
+    let winTotal = 0;
+    let doorTotal = 0;
+
+    let winPricesSaved = localStorage.getItem('priceEstimate_windows_' + projectName);
+    let winPrices = winPricesSaved ? JSON.parse(winPricesSaved) : { Design: 0, Jaali: 0 };
+    
+    let winQty = { Design: 0, Jaali: 0 };
+    if (appData.windows) {
+        appData.windows.forEach(f => {
+            if(f.items) f.items.forEach(i => {
+                winQty.Design += (i.d || 0);
+                winQty.Jaali += (i.j || 0);
+            });
+        });
+    }
+    winTotal = (winQty.Design * (winPrices.Design || 0)) + (winQty.Jaali * (winPrices.Jaali || 0));
+
+    let doorPricesSaved = localStorage.getItem('priceEstimate_doors_' + projectName);
+    let doorPrices = doorPricesSaved ? JSON.parse(doorPricesSaved) : { Main: 0, Bathroom: 0, Room: 0, Jaali: 0, Slide: 0 };
+    
+    let doorQty = { Main: 0, Bathroom: 0, Room: 0, Jaali: 0, Slide: 0 };
+    if (appData.doors) {
+        appData.doors.forEach(f => {
+            if(f.items) f.items.forEach(i => {
+                if (i.type && doorQty[i.type] !== undefined) {
+                    doorQty[i.type] += (i.count || 0);
+                }
+            });
+        });
+    }
+    for (let type in doorPrices) {
+        doorTotal += (doorQty[type] * (doorPrices[type] || 0));
+    }
+
+    let grandTotal = winTotal + doorTotal;
+    return grandTotal;
+};
+
+window.openCustPage = () => {
+    document.getElementById('cName').value = cData.name || '';
+    document.getElementById('cMobile').value = cData.mobile || '';
+    document.getElementById('cAddress').value = cData.address || '';
+    document.getElementById('cDate').value = cData.date || new Date().toISOString().split('T')[0];
+    document.getElementById('cAdv').value = cData.adv || '';
+    document.getElementById('cRemarks').value = cData.remarks || '';
+    
+    let calculatedTotal = updateCustomerTotalFromPrices();
+    if (calculatedTotal > 0) {
+        cData.total = calculatedTotal;
+        document.getElementById('cTotal').value = calculatedTotal;
+    } else {
+        document.getElementById('cTotal').value = cData.total || '';
+    }
+    
+    let t = parseFloat(document.getElementById('cTotal').value) || 0;
+    let a = parseFloat(document.getElementById('cAdv').value) || 0;
+    cData.rem = (a - t).toFixed(2);
+    document.getElementById('cRem').value = cData.rem;
+    
+    screenStack.push('customerPage');
+    document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+    document.getElementById('customerPage').style.display = 'block';
+    pushNavHistory('customerPage');
+};
+
+window.calcRem = () => {
+    let t = parseFloat(document.getElementById('cTotal').value) || 0;
+    let a = parseFloat(document.getElementById('cAdv').value) || 0;
+    document.getElementById('cRem').value = (a - t).toFixed(2);
+    cData.rem = (a - t).toFixed(2); 
+};
+
+window.saveCust = () => {
+    cData = {
+        name: document.getElementById('cName').value, mobile: document.getElementById('cMobile').value,
+        address: document.getElementById('cAddress').value, date: document.getElementById('cDate').value,
+        total: document.getElementById('cTotal').value, adv: document.getElementById('cAdv').value,
+        rem: document.getElementById('cRem').value, remarks: document.getElementById('cRemarks').value
+    };
+    
+    if(activeProjectIndex !== -1) {
+        projects[activeProjectIndex].cData = cData;
+        localStorage.setItem('savedProjects', JSON.stringify(projects));
+        saveToCloud();
+    }
+    
+    renderCustDisplay();
+    goBack();
+    showToast('Customer Details Saved!');
+};
+
+function renderCustDisplay() {
+    const d = document.getElementById('custDisplay');
+    if (!cData.name && !cData.mobile && !cData.total) { 
+        d.innerHTML = '<p style="text-align:center; color:#999; font-size:13px; padding:6px;">👆 Tap to add Client Details</p>';
+        d.style.display = 'block';
+        d.onclick = openCustPage;
+        return; 
+    }
+    let html = `<h3>Customer Details</h3>`;
+    if (cData.name) html += `<div><b>Name:</b> ${cData.name}</div>`;
+    if (cData.mobile) html += `<div><b>Mobile:</b> ${cData.mobile}</div>`;
+    if (cData.address) html += `<div><b>Address:</b> ${cData.address}</div>`;
+    if (cData.date) html += `<div><b>Date:</b> ${cData.date}</div>`;
+    if (cData.total || cData.adv || cData.rem) html += `<div style="margin-top:4px; border-top:1px dashed #ccc; padding-top:4px;"><b>Total:</b> ₹${cData.total || 0} | <b>Adv:</b> ₹${cData.adv || 0} | <b>Rem:</b> <span style="color:#c62828; font-weight:bold;">₹${cData.rem || 0}</span></div>`;
+    if (cData.remarks) html += `<div style="margin-top:4px;"><b>Remarks:</b> ${cData.remarks}</div>`;
+    d.innerHTML = html; 
+    d.style.display = 'block';
+    d.onclick = openCustPage;
+}
+
+window.downloadImage = () => {
+    const captureArea = document.getElementById('captureArea');
+    if(!captureArea) return;
+    showToast('Generating Image...');
+    setTimeout(() => {
+        html2canvas(captureArea, { backgroundColor: "#eef2f7", scale: 2 }).then(canvas => {
+            const image = canvas.toDataURL("image/jpeg", 0.9);
+            document.getElementById('previewImg').src = image;
+            document.getElementById('imagePreviewModal').style.display = 'flex';
+        });
+    }, 100);
+};
+
+window.copyForAI = () => {
+    const targetCategory = currentCategory; 
+    const floors = appData[targetCategory];
+    
+    if (!floors || floors.length === 0) {
+        return showAppAlert('No Data', `No sizes available in ${targetCategory} tab to copy!`);
+    }
+
+    let heightTotals = {}, widthTotals = {};
+    let hasItems = false;
+
+    floors.forEach(floor => {
+        if(floor.items && floor.items.length > 0) {
+            floor.items.forEach(w => {
+                hasItems = true;
+                let hPlus1 = w.height + 1;
+                heightTotals[hPlus1] = (heightTotals[hPlus1] || 0) + (w.count * 2);
+                widthTotals[w.width] = (widthTotals[w.width] || 0) + (w.count * 2);
+            });
+        }
+    });
+
+    if (!hasItems) {
+        return showAppAlert('No Data', `No sizes added in ${targetCategory} tab yet!`);
+    }
+
+    let sizeList = [];
+    for (let h in heightTotals) sizeList.push(`${h}" x ${heightTotals[h]}`);
+    for (let w in widthTotals) sizeList.push(`${w}" x ${widthTotals[w]}`);
+    
+    const promptText = `Stock: 10 ft, 12 ft. Rules: 0 waste, 18"/17" filler, -0.5" adjust. Sirf jo actual size kaatna hai wahi likhein, koi explanation nahi, format: Wood 1 (10 ft): 42.5 - 42.5 - 17 - 17. Sizes: ${sizeList.join(', ')}`;
+    
+    navigator.clipboard.writeText(promptText).then(() => {
+        showToast(`${targetCategory === 'windows' ? 'Windows' : 'Doors'} sizes Copied!`);
+        toggleFab(); 
+    });
+};
+
+window.openModal = (id) => { document.getElementById(id).style.display = 'flex'; };
+window.closeModal = (id) => { document.getElementById(id).style.display = 'none'; };
+
+window.showConfirm = (title, msg, btnText, onConfirm, isDanger = false, onCancel = null, cancelText = "Cancel") => {
+    document.getElementById('confirmTitle').innerText = title;
+    document.getElementById('confirmMsg').innerText = msg;
+    let btn = document.getElementById('confirmBtn');
+    btn.innerText = btnText;
+    btn.className = isDanger ? 'btn-danger' : 'btn-create';
+    let newBtn = btn.cloneNode(true);
+    btn.parentNode.replaceChild(newBtn, btn);
+    newBtn.onclick = function() { closeModal('confirmModal'); onConfirm(); };
+    
+    let cancelBtn = document.getElementById('btnCancelConfirm');
+    cancelBtn.innerText = cancelText;
+    let newCancelBtn = cancelBtn.cloneNode(true);
+    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+    newCancelBtn.onclick = function() { closeModal('confirmModal'); if(onCancel) onCancel(); };
+    openModal('confirmModal');
+};
+</script>
+
+<script>
+// ============ DESIGN STUDIO ============
+const canvas = document.getElementById('designCanvas');
+const ctx = canvas.getContext('2d');
+let currentTool = null; 
+let savedLines = []; 
+let designLibrary = JSON.parse(localStorage.getItem('windowDesigns') || '[]');
+
+let undoStack = [], redoStack = [];
+let isHistorySaved = false;
+let isDragging = false, activeShape = null, dragStartX = 0, dragStartY = 0, initialShapeState = {};
+
+function saveHistory() {
+    undoStack.push(JSON.stringify(savedLines));
+    if (undoStack.length > 50) undoStack.shift(); 
+    redoStack = [];
+}
+
+window.undoAction = () => {
+    if (undoStack.length === 0) return;
+    redoStack.push(JSON.stringify(savedLines));
+    savedLines = JSON.parse(undoStack.pop());
+    activeShape = null;
+    document.getElementById('controlPanel').style.display = 'none';
+    redrawCanvas();
+};
+
+window.redoAction = () => {
+    if (redoStack.length === 0) return;
+    undoStack.push(JSON.stringify(savedLines));
+    savedLines = JSON.parse(redoStack.pop());
+    activeShape = null;
+    document.getElementById('controlPanel').style.display = 'none';
+    redrawCanvas();
+};
+
+window.openDesignPage = () => {
+    screenStack.push('designPage');
+    document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+    document.getElementById('designPage').style.display = 'block';
+    pushNavHistory('designPage');
+    
+    document.getElementById('designTitle').innerText = '🎨 Design Studio (' + (currentCategory === 'windows' ? 'Windows' : 'Doors') + ')';
+    
+    setTimeout(() => {
+        canvas.width  = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        currentTool = null;
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        
+        if (appData.designs && appData.designs[currentCategory] && appData.designs[currentCategory].length > 0) {
+            savedLines = JSON.parse(JSON.stringify(appData.designs[currentCategory]));
+        } else {
+            savedLines = [];
+            const w = canvas.width, h = canvas.height;
+            savedLines.push({ type: 'frame', x: 20, y: 20, w: w - 40, h: h - 40, locked: false });
+            document.getElementById('btnToggleFrame').innerHTML = '❌ Remove Frame';
+            document.getElementById('btnToggleFrame').classList.add('active');
+        }
+        undoStack = [JSON.stringify(savedLines)];
+        redoStack = [];
+        document.getElementById('controlPanel').style.display = 'none';
+        activeShape = null;
+        renderLibrary(); 
+        redrawCanvas();
+    }, 60);
+};
+
+window.setTool = (tool, event) => {
+    currentTool = tool;
+    document.querySelectorAll('.tool-btn:not(#btnToggleFrame)').forEach(b => b.classList.remove('active'));
+    if(event) event.target.classList.add('active');
+};
+
+window.toggleFrame = (event) => {
+    saveHistory();
+    const frameIndex = savedLines.findIndex(s => s.type === 'frame');
+    if (frameIndex !== -1) {
+        savedLines.splice(frameIndex, 1); 
+        event.target.classList.remove('active');
+        if (activeShape && activeShape.type === 'frame') {
+            activeShape = null;
+            document.getElementById('controlPanel').style.display = 'none';
+        }
+    } else {
+        const w = canvas.width, h = canvas.height;
+        const newFrame = { type: 'frame', x: 20, y: 20, w: w - 40, h: h - 40, locked: false };
+        savedLines.unshift(newFrame); 
+        event.target.classList.add('active');
+    }
+    redrawCanvas();
+};
+
+window.applyTemplate = (type) => {
+    saveHistory();
+    savedLines = [];
+    document.getElementById('btnToggleFrame').classList.add('active');
+    const w = canvas.width, h = canvas.height;
+    const p = 20;
+    
+    savedLines.push({ type: 'frame', x: p, y: p, w: w-2*p, h: h-2*p, locked: false });
+
+    if (type === '2panel') {
+        savedLines.push({ type: 'vline', x: w/2, y1: p, y2: h-p, locked: false });
+    } else if (type === '3panel') {
+        savedLines.push({ type: 'vline', x: p + (w-2*p)/3, y1: p, y2: h-p, locked: false });
+        savedLines.push({ type: 'vline', x: p + 2*(w-2*p)/3, y1: p, y2: h-p, locked: false });
+    } else if (type === '4panel') {
+        savedLines.push({ type: 'vline', x: w/2, y1: p, y2: h-p, locked: false });
+        savedLines.push({ type: 'hline', y: h/2, x1: p, x2: w-p, locked: false });
+    } else if (type === 'arch') {
+        savedLines = [];
+        document.getElementById('btnToggleFrame').classList.remove('active');
+        const archR = (w-2*p)/2;
+        savedLines.push({ type: 'vline', x: p, y1: p + archR, y2: h-p, locked: false });
+        savedLines.push({ type: 'vline', x: w-p, y1: p + archR, y2: h-p, locked: false });
+        savedLines.push({ type: 'hline', y: h-p, x1: p, x2: w-p, locked: false });
+        savedLines.push({ type: 'arch', x: w/2, y: p + archR, r: archR, direction: 'up', locked: false });
+        savedLines.push({ type: 'vline', x: w/2, y1: p + archR, y2: h-p, locked: false });
+    }
+    activeShape = null;
+    document.getElementById('controlPanel').style.display = 'none';
+    redrawCanvas();
+};
+
+window.syncSliders = () => {
+    if (!activeShape) return;
+    const sx = document.getElementById('sldX'), sy = document.getElementById('sldY');
+    const sw = document.getElementById('sldW'), sh = document.getElementById('sldH');
+    const btnLock = document.getElementById('btnLock');
+    
+    if (activeShape.locked) {
+        btnLock.innerHTML = '🔒 Unlock';
+        btnLock.style.background = '#c62828';
+        document.getElementById('selectedShapeTitle').innerText = "🔒 Shape is Locked";
+        sx.disabled = sy.disabled = sw.disabled = sh.disabled = true;
+        sx.style.opacity = sy.style.opacity = sw.style.opacity = sh.style.opacity = '0.3';
+    } else {
+        btnLock.innerHTML = '🔓 Lock';
+        btnLock.style.background = '#555';
+        document.getElementById('selectedShapeTitle').innerText = "Adjust Shape:";
+        sx.disabled = sy.disabled = sw.disabled = sh.disabled = false;
+        sx.style.opacity = sy.style.opacity = sw.style.opacity = sh.style.opacity = '1';
+    }
+
+    sx.max = canvas.width; sy.max = canvas.height; sw.max = canvas.width; sh.max = canvas.height;
+
+    if (activeShape.type === 'vline') {
+        sx.value = activeShape.x; sy.value = (activeShape.y1 + activeShape.y2) / 2;
+        sw.disabled = true; sw.parentElement.style.opacity = '0.5';
+        sh.disabled = activeShape.locked; sh.parentElement.style.opacity = activeShape.locked ? '0.5' : '1';
+        sh.value = activeShape.y2 - activeShape.y1;
+    } else if (activeShape.type === 'hline') {
+        sx.value = (activeShape.x1 + activeShape.x2) / 2; sy.value = activeShape.y;
+        sw.disabled = activeShape.locked; sw.parentElement.style.opacity = activeShape.locked ? '0.5' : '1';
+        sh.disabled = true; sh.parentElement.style.opacity = '0.5';
+        sw.value = activeShape.x2 - activeShape.x1;
+    } else if (activeShape.type === 'arch') {
+        sx.value = activeShape.x; sy.value = activeShape.y;
+        sw.disabled = activeShape.locked; sw.parentElement.style.opacity = activeShape.locked ? '0.5' : '1';
+        sh.disabled = true; sh.parentElement.style.opacity = '0.5';
+        sw.value = activeShape.r * 2;
+    } else if (activeShape.type === 'box' || activeShape.type === 'frame') {
+        sx.value = activeShape.x; sy.value = activeShape.y;
+        sw.disabled = activeShape.locked; sw.parentElement.style.opacity = activeShape.locked ? '0.5' : '1';
+        sh.disabled = activeShape.locked; sh.parentElement.style.opacity = activeShape.locked ? '0.5' : '1';
+        sw.value = activeShape.w; sh.value = activeShape.h;
+    }
+};
+
+window.applySliderChange = () => {
+    if (!activeShape || activeShape.locked) return;
+    const x = parseInt(document.getElementById('sldX').value);
+    const y = parseInt(document.getElementById('sldY').value);
+    const w = parseInt(document.getElementById('sldW').value);
+    const h = parseInt(document.getElementById('sldH').value);
+
+    if (activeShape.type === 'vline') {
+        activeShape.x = x; activeShape.y1 = y - (h/2); activeShape.y2 = y + (h/2);
+    } else if (activeShape.type === 'hline') {
+        activeShape.y = y; activeShape.x1 = x - (w/2); activeShape.x2 = x + (w/2);
+    } else if (activeShape.type === 'arch') {
+        activeShape.x = x; activeShape.y = y; activeShape.r = w / 2;
+    } else if (activeShape.type === 'box' || activeShape.type === 'frame') {
+        activeShape.x = x; activeShape.y = y; activeShape.w = w; activeShape.h = h;
+    }
+    redrawCanvas();
+};
+
+window.duplicateShape = () => {
+    if (!activeShape || activeShape.locked) return alert("Locked shape cannot be duplicated.");
+    saveHistory();
+    let newShape = JSON.parse(JSON.stringify(activeShape));
+    if (newShape.type === 'vline') newShape.x += 30;
+    else if (newShape.type === 'hline') newShape.y += 30;
+    else { newShape.x += 30; newShape.y += 30; }
+    newShape.locked = false;
+    savedLines.push(newShape);
+    activeShape = newShape;
+    syncSliders();
+    redrawCanvas();
+};
+
+window.toggleLock = () => {
+    if (!activeShape) return;
+    saveHistory();
+    activeShape.locked = !activeShape.locked;
+    syncSliders();
+    redrawCanvas();
+};
+
+window.deleteSelected = () => {
+    if (activeShape && !activeShape.locked) {
+        saveHistory();
+        savedLines = savedLines.filter(s => s !== activeShape);
+        activeShape = null;
+        document.getElementById('controlPanel').style.display = 'none';
+        redrawCanvas();
+    } else if (activeShape && activeShape.locked) {
+        alert("Locked shape cannot be deleted. Please unlock first.");
+    }
+};
+
+function getMousePos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function getClosestShape(x, y) {
+    for (let i = savedLines.length - 1; i >= 0; i--) {
+        const s = savedLines[i];
+        if (s.locked) continue;
+        if (s.type === 'vline' && Math.abs(x - s.x) < 30) return s;
+        if (s.type === 'hline' && Math.abs(y - s.y) < 30) return s;
+        if (s.type === 'arch' && Math.hypot(x - s.x, y - s.y) < s.r + 20) return s;
+        if (s.type === 'box' || s.type === 'frame') {
+            const left = s.x, right = s.x + s.w;
+            const top = s.y, bottom = s.y + s.h;
+            if (x > left - 20 && x < right + 20 && y > top - 20 && y < bottom + 20) return s;
+        }
+    }
+    return null;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+    const pos = getMousePos(e);
+    const clickedShape = getClosestShape(pos.x, pos.y);
+    const w = canvas.width, h = canvas.height;
+    const p = 20;
+
+    if (clickedShape) {
+        isDragging = true;
+        activeShape = clickedShape;
+        dragStartX = pos.x; dragStartY = pos.y;
+        initialShapeState = JSON.parse(JSON.stringify(clickedShape));
+        isHistorySaved = false;
+        
+        document.getElementById('controlPanel').style.display = 'block';
+        syncSliders(); 
+    } else {
+        let newShape = null;
+        if (currentTool === 'vline') newShape = { type: 'vline', x: pos.x, y1: p, y2: h - p, locked: false };
+        else if (currentTool === 'hline') newShape = { type: 'hline', y: pos.y, x1: p, x2: w - p, locked: false };
+        else if (currentTool === 'arch_up') newShape = { type: 'arch', x: pos.x, y: pos.y, r: 80, direction: 'up', locked: false };
+        else if (currentTool === 'arch_down') newShape = { type: 'arch', x: pos.x, y: pos.y, r: 80, direction: 'down', locked: false };
+        else if (currentTool === 'box') newShape = { type: 'box', x: pos.x - 40, y: pos.y - 40, w: 80, h: 80, locked: false };
+
+        if (newShape) {
+            saveHistory();
+            savedLines.push(newShape);
+            isDragging = true;
+            activeShape = newShape;
+            dragStartX = pos.x; dragStartY = pos.y;
+            initialShapeState = JSON.parse(JSON.stringify(newShape));
+            
+            currentTool = null;
+            document.querySelectorAll('.tool-btn:not(#btnToggleFrame)').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById('controlPanel').style.display = 'block';
+            syncSliders();
+            redrawCanvas();
+        } else {
+            document.getElementById('controlPanel').style.display = 'none';
+            activeShape = null;
+            redrawCanvas();
+        }
+    }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+    if (!isDragging || !activeShape || activeShape.locked) return;
+    const pos = getMousePos(e);
+    const dx = pos.x - dragStartX;
+    const dy = pos.y - dragStartY;
+
+    if (!isHistorySaved) { saveHistory(); isHistorySaved = true; }
+
+    if (activeShape.type === 'vline') {
+        activeShape.x = initialShapeState.x + dx;
+        activeShape.y1 = initialShapeState.y1 + dy;
+        activeShape.y2 = initialShapeState.y2 + dy;
+    } else if (activeShape.type === 'hline') {
+        activeShape.y = initialShapeState.y + dy;
+        activeShape.x1 = initialShapeState.x1 + dx;
+        activeShape.x2 = initialShapeState.x2 + dx;
+    } else {
+        activeShape.x = initialShapeState.x + dx;
+        activeShape.y = initialShapeState.y + dy;
+    }
+    redrawCanvas();
+    syncSliders();
+});
+
+canvas.addEventListener('pointerup', () => { isDragging = false; redrawCanvas(); });
+
+window.clearCanvas = () => { 
+    showConfirm("Clear Design?", "Do you want to remove everything and start fresh?", "Clear", () => {
+        saveHistory();
+        savedLines = []; 
+        document.getElementById('btnToggleFrame').classList.remove('active'); 
+        document.getElementById('controlPanel').style.display = 'none';
+        activeShape = null;
+        redrawCanvas(); 
+    });
+};
+
+function redrawCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    savedLines.forEach(shape => {
+        ctx.beginPath(); 
+        ctx.strokeStyle = shape.locked ? '#c62828' : '#1a237e';
+        ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+        if (shape.type === 'frame') { ctx.lineWidth = 5; ctx.strokeRect(shape.x, shape.y, shape.w, shape.h); } 
+        else if (shape.type === 'vline') { ctx.moveTo(shape.x, shape.y1); ctx.lineTo(shape.x, shape.y2); ctx.stroke(); } 
+        else if (shape.type === 'hline') { ctx.moveTo(shape.x1, shape.y); ctx.lineTo(shape.x2, shape.y); ctx.stroke(); } 
+        else if (shape.type === 'arch') { 
+            if (shape.direction === 'up') ctx.arc(shape.x, shape.y, shape.r, Math.PI, 0); 
+            else ctx.arc(shape.x, shape.y, shape.r, 0, Math.PI); 
+            ctx.stroke(); 
+        } 
+        else if (shape.type === 'box') { ctx.strokeRect(shape.x, shape.y, shape.w, shape.h); }
+    });
+
+    if (activeShape) {
+        ctx.beginPath();
+        ctx.strokeStyle = '#ff9800';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 2;
+        if (activeShape.type === 'vline') { ctx.moveTo(activeShape.x, activeShape.y1); ctx.lineTo(activeShape.x, activeShape.y2); } 
+        else if (activeShape.type === 'hline') { ctx.moveTo(activeShape.x1, activeShape.y); ctx.lineTo(activeShape.x2, activeShape.y); } 
+        else {
+            const cw = activeShape.w || (activeShape.r * 2) || 60;
+            const ch = activeShape.h || (activeShape.r * 2) || 60;
+            const cx = activeShape.type === 'arch' ? activeShape.x - activeShape.r : activeShape.x;
+            const cy = activeShape.type === 'arch' ? activeShape.y - activeShape.r : activeShape.y;
+            ctx.strokeRect(cx - 5, cy - 5, cw + 10, ch + 10);
+        }
+        ctx.stroke(); ctx.setLineDash([]); 
+    }
+}
+
+function renderLibrary() {
+    const list = document.getElementById('libraryList');
+    if (designLibrary.length === 0) {
+        list.innerHTML = "<p style='font-size:12px; color:#666;'>No designs saved yet.</p>";
+        return;
+    }
+    list.innerHTML = designLibrary.map((d, i) => `
+        <div class="library-item">
+            <span>${d.name}</span>
+            <div>
+                <button onclick="loadDesignFromLibrary(${i})" style="background:#2e7d32; margin-right:4px;">Load</button>
+                <button onclick="deleteDesignFromLibrary(${i})" style="background:#c62828;">X</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+window.saveDesignToLibrary = () => {
+    if (savedLines.length === 0) return showAppAlert("Error", "Please create a design first!");
+    document.getElementById('designNameInput').value = '';
+    document.getElementById('saveDesignModal').style.display = 'flex';
+};
+
+window.confirmSaveDesign = () => {
+    let name = document.getElementById('designNameInput').value.trim();
+    if (!name) return showAppAlert("Error", "Please enter a name.");
+    
+    designLibrary.push({ name: name, lines: JSON.parse(JSON.stringify(savedLines)) });
+    localStorage.setItem('windowDesigns', JSON.stringify(designLibrary));
+    renderLibrary();
+    document.getElementById('saveDesignModal').style.display = 'none';
+    showToast('Design saved to Library!');
+};
+
+window.loadDesignFromLibrary = (index) => {
+    saveHistory();
+    savedLines = JSON.parse(JSON.stringify(designLibrary[index].lines));
+    activeShape = null;
+    document.getElementById('controlPanel').style.display = 'none';
+    document.getElementById('btnToggleFrame').classList.add('active');
+    redrawCanvas();
+    showToast('Design loaded!');
+};
+
+window.deleteDesignFromLibrary = (index) => {
+    if(confirm("Delete this design from library?")) {
+        designLibrary.splice(index, 1);
+        localStorage.setItem('windowDesigns', JSON.stringify(designLibrary));
+        renderLibrary();
+    }
+};
+
+window.saveAndCloseDesign = () => {
+    if (!appData.designs) appData.designs = { windows: [], doors: [] };
+    appData.designs[currentCategory] = JSON.parse(JSON.stringify(savedLines));
+    goBack(); 
+    showToast('Design Saved Successfully!');
+};
+
+window.downloadDesign = () => {
+    const tempActive = activeShape;
+    activeShape = null;
+    redrawCanvas();
+
+    const temp = document.createElement('canvas');
+    temp.width  = canvas.width; temp.height = canvas.height;
+    const tCtx = temp.getContext('2d');
+    tCtx.fillStyle = "#ffffff"; tCtx.fillRect(0, 0, temp.width, temp.height);
+    tCtx.drawImage(canvas, 0, 0);
+    document.getElementById('previewImg').src = temp.toDataURL("image/jpeg", 0.9);
+    document.getElementById('imagePreviewModal').style.display = 'flex';
+
+    activeShape = tempActive;
+    redrawCanvas();
+};
+</script>
+
+<script>
+// ============ WORKER ATTENDANCE SYSTEM (WITH NATIVE & WEB NOTIFICATIONS) ============
+let activeWorkerIndex = -1;
+let currentCalendarDate = new Date();
+let selectedCalendarDateStr = "";
+let tempAttendanceStatus = 'P';
+
+// ==========================================
+// 1. NATIVE NOTIFICATION SETUP (For APK/Capacitor)
+// ==========================================
+async function setupNativeNotifications() {
+    // Check karein ki Capacitor available hai ya nahi (Native App)
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
+        const { LocalNotifications } = window.Capacitor.Plugins;
+        try {
+            // Permission request karein
+            let permStatus = await LocalNotifications.checkPermissions();
+            if (permStatus.display !== 'granted') {
+                await LocalNotifications.requestPermissions();
+            }
+
+            // Purane notifications clear karein (duplicate se bachne ke liye)
+            await LocalNotifications.cancel({ notifications: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }] }).catch(()=>{});
+
+            // 4 Time par daily notification schedule karein
+            await LocalNotifications.schedule({
+                notifications: [
+                    { title: 'Attendance Reminder', body: 'Aaj ki attendance mark karein (10:00 AM)', id: 1, schedule: { on: { hour: 10, minute: 0 }, repeats: true, allowWhileIdle: true }, smallIcon: "res://icon" },
+                    { title: 'Attendance Reminder', body: 'Attendance ka time ho gaya (12:55 PM)', id: 2, schedule: { on: { hour: 12, minute: 55 }, repeats: true, allowWhileIdle: true }, smallIcon: "res://icon" },
+                    { title: 'Attendance Reminder', body: 'Shaam ki attendance mark karein (5:00 PM)', id: 3, schedule: { on: { hour: 17, minute: 0 }, repeats: true, allowWhileIdle: true }, smallIcon: "res://icon" },
+                    { title: 'Attendance Reminder', body: 'Aaj ki attendance abhi tak pending hai (7:00 PM)', id: 4, schedule: { on: { hour: 19, minute: 0 }, repeats: true, allowWhileIdle: true }, smallIcon: "res://icon" }
+                ]
+            });
+            console.log("Native Background Notifications Scheduled!");
+        } catch (e) {
+            console.error("Native Notification Error: ", e);
+        }
+    }
+}
+
+// App start hote hi Native Notifications setup karein
+setupNativeNotifications();
+
+
+// ==========================================
+// 2. WEB NOTIFICATION FALLBACK (For Browser)
+// ==========================================
+if ("Notification" in window) {
+    if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+        Notification.requestPermission();
+    }
+}
+
+let lastNotificationTime = "";
+setInterval(() => {
+    // Agar native app hai toh web notification skip karein (taaki double na aaye)
+    if (window.Capacitor) return; 
+    
+    if (Notification.permission !== "granted") return;
+
+    const now = new Date();
+    const hours = now.getHours();
+    const mins = now.getMinutes();
+    
+    const notifyTimes = [
+        { h: 10, m: 0 },
+        { h: 12, m: 55 },
+        { h: 17, m: 0 },
+        { h: 19, m: 0 }
+    ];
+
+    let shouldNotify = false;
+    notifyTimes.forEach(t => {
+        if (hours === t.h && mins === t.m) shouldNotify = true;
+    });
+    
+    const currentTimeStr = `${now.toDateString()}_${hours}_${mins}`;
+    
+    if (shouldNotify && lastNotificationTime !== currentTimeStr) {
+        lastNotificationTime = currentTimeStr;
+        checkMissingAttendanceAndNotify();
+    }
+}, 60000); 
+
+function checkMissingAttendanceAndNotify() {
+    if (workers.length === 0) return;
+    
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    
+    let missingWorkers = [];
+    workers.forEach(w => {
+        if (!w.attendance[todayStr]) missingWorkers.push(w.name);
+    });
+    
+    if (missingWorkers.length > 0) {
+        let bodyText = `Attendance not marked for: ${missingWorkers.join(', ')}. Please update!`;
+        if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("⚠️ Attendance Reminder", {
+                body: bodyText,
+                icon: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+                vibrate: [200, 100, 200]
+            });
+        }
+    }
+}
+
+// ==========================================
+// 3. UI FUNCTIONS
+// ==========================================
+window.openAttendanceList = () => {
+    screenStack = ['homeScreen', 'attendanceScreen'];
+    document.getElementById('fabMenu').style.display = 'none';
+    document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+    document.getElementById('attendanceScreen').style.display = 'block';
+    pushNavHistory('attendanceScreen');
+    renderWorkerList();
+};
+
+function renderWorkerList() {
+    const listDiv = document.getElementById('workerList');
+    if (workers.length === 0) {
+        listDiv.innerHTML = "<p style='text-align:center; color:#666;'>No workers added yet.</p>";
+        return;
+    }
+    
+    listDiv.innerHTML = workers.map((w, index) => `
+        <div class="saved-item" onclick="openWorkerDetails(${index})" style="border-left-color:#673AB7;">
+            <div>
+                <div>👷 ${w.name}</div>
+                <div style="font-size:12px; color:#666;">📱 ${w.mobile || 'No Number'} | ₹${w.dailyWage || 0}/day</div>
+            </div>
+            <div style="display:flex; gap:5px;">
+                <button onclick="event.stopPropagation(); deleteWorker(${index})" style="background:none; border:none; font-size:20px; cursor:pointer; color:#c62828;">🗑️</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+window.openAddWorkerModal = () => {
+    document.getElementById('newWorkerName').value = '';
+    document.getElementById('newWorkerMobile').value = '';
+    document.getElementById('newWorkerWage').value = '';
+    document.getElementById('addWorkerModal').style.display = 'flex';
+};
+
+window.saveNewWorker = () => {
+    let name = document.getElementById('newWorkerName').value.trim();
+    let mobile = document.getElementById('newWorkerMobile').value.trim();
+    let wage = parseFloat(document.getElementById('newWorkerWage').value) || 0;
+    
+    if (!name) return showAppAlert("Error", "Worker Name is required!");
+    
+    workers.push({
+        id: Date.now().toString(),
+        name: name,
+        mobile: mobile,
+        dailyWage: wage,
+        attendance: {} 
+    });
+    
+    localStorage.setItem('savedWorkers', JSON.stringify(workers));
+    saveToCloud(); 
+    closeModal('addWorkerModal');
+    renderWorkerList();
+    showToast("Worker Added!");
+};
+
+window.deleteWorker = (index) => {
+    showConfirm("Delete Worker?", "This will delete all attendance records for this worker.", "Delete", () => {
+        workers.splice(index, 1);
+        localStorage.setItem('savedWorkers', JSON.stringify(workers));
+        saveToCloud();
+        renderWorkerList();
+    }, true);
+};
+
+window.openWorkerDetails = (index) => {
+    activeWorkerIndex = index;
+    currentCalendarDate = new Date();
+    document.getElementById('workerNameTitle').innerText = '👷 ' + workers[index].name;
+    
+    screenStack = ['homeScreen', 'attendanceScreen', 'workerDetailsScreen'];
+    document.querySelectorAll('body > div').forEach(d => { if(!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none'; });
+    document.getElementById('workerDetailsScreen').style.display = 'block';
+    pushNavHistory('workerDetailsScreen');
+    
+    renderCalendar();
+};
+
+window.changeMonth = (offset) => {
+    currentCalendarDate.setMonth(currentCalendarDate.getMonth() + offset);
+    renderCalendar();
+};
+
+function renderCalendar() {
+    const year = currentCalendarDate.getFullYear();
+    const month = currentCalendarDate.getMonth();
+    
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    document.getElementById('currentMonthYear').innerText = `${monthNames[month]} ${year}`;
+    
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    
+    let gridHtml = '';
+    
+    for (let i = 0; i < firstDay; i++) {
+        gridHtml += `<div></div>`;
+    }
+    
+    let totalP = 0, totalA = 0, totalH = 0, totalAdv = 0;
+    const worker = workers[activeWorkerIndex];
+    const dailyWage = worker.dailyWage || 0;
+    
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const record = worker.attendance[dateStr];
+        
+        let bgColor = '#f0f0f0';
+        let textColor = '#333';
+        let advDot = '';
+        
+        if (record) {
+            if (record.status === 'P') { bgColor = '#c8e6c9'; textColor = '#2e7d32'; totalP++; }
+            else if (record.status === 'A') { bgColor = '#ffcdd2'; textColor = '#c62828'; totalA++; }
+            else if (record.status === 'H') { bgColor = '#ffe0b2'; textColor = '#e65100'; totalH++; }
+            
+            if (record.adv > 0) {
+                advDot = `<div style="width:6px; height:6px; background:#9c27b0; border-radius:50%; position:absolute; bottom:2px; left:50%; transform:translateX(-50%);"></div>`;
+                totalAdv += parseFloat(record.adv);
+            }
+        }
+        
+        let borderStyle = (dateStr === todayStr) ? '2px solid #1a237e' : '1px solid #ddd';
+        
+        gridHtml += `
+            <div onclick="openMarkAttendance('${dateStr}')" style="background:${bgColor}; color:${textColor}; border:${borderStyle}; border-radius:6px; padding:8px 0; text-align:center; font-weight:bold; font-size:14px; cursor:pointer; position:relative; box-shadow:0 1px 2px rgba(0,0,0,0.1);">
+                ${day}
+                ${advDot}
+            </div>
+        `;
+    }
+    
+    document.getElementById('calendarGrid').innerHTML = gridHtml;
+    
+    let totalEarning = (totalP * dailyWage) + (totalH * (dailyWage / 2));
+    let netPayable = totalEarning - totalAdv;
+
+    document.getElementById('sumPresent').innerText = totalP;
+    document.getElementById('sumAbsent').innerText = totalA;
+    document.getElementById('sumHalf').innerText = totalH;
+    
+    document.getElementById('sumWage').innerText = dailyWage;
+    document.getElementById('sumEarning').innerText = totalEarning;
+    document.getElementById('sumAdvance').innerText = totalAdv;
+    document.getElementById('sumNetPayable').innerText = netPayable;
+}
+
+window.openMarkAttendance = (dateStr) => {
+    selectedCalendarDateStr = dateStr;
+    const record = workers[activeWorkerIndex].attendance[dateStr];
+    
+    const parts = dateStr.split('-');
+    document.getElementById('markDateTitle').innerText = `Date: ${parts[2]}-${parts[1]}-${parts[0]}`;
+    
+    document.getElementById('dailyAdvance').value = record ? (record.adv || '') : '';
+    document.getElementById('dailyRemark').value = record ? (record.remark || '') : '';
+    
+    tempAttendanceStatus = record ? record.status : 'P';
+    updateStatusButtonsUI();
+    
+    document.getElementById('markAttendanceModal').style.display = 'flex';
+};
+
+window.setAttendanceStatus = (status) => {
+    tempAttendanceStatus = status;
+    updateStatusButtonsUI();
+};
+
+function updateStatusButtonsUI() {
+    const btns = {
+        'P': document.getElementById('btnStatusP'),
+        'A': document.getElementById('btnStatusA'),
+        'H': document.getElementById('btnStatusH')
+    };
+    
+    Object.keys(btns).forEach(k => {
+        if (k === tempAttendanceStatus) {
+            if(k === 'P') btns[k].style.background = '#2e7d32';
+            if(k === 'A') btns[k].style.background = '#c62828';
+            if(k === 'H') btns[k].style.background = '#ff9800';
+            btns[k].style.color = '#fff';
+        } else {
+            btns[k].style.background = '#fff';
+            if(k === 'P') btns[k].style.color = '#2e7d32';
+            if(k === 'A') btns[k].style.color = '#c62828';
+            if(k === 'H') btns[k].style.color = '#ff9800';
+        }
+    });
+}
+
+window.saveDailyAttendance = () => {
+    const adv = parseFloat(document.getElementById('dailyAdvance').value) || 0;
+    const remark = document.getElementById('dailyRemark').value.trim();
+    
+    workers[activeWorkerIndex].attendance[selectedCalendarDateStr] = {
+        status: tempAttendanceStatus,
+        adv: adv,
+        remark: remark
+    };
+    
+    localStorage.setItem('savedWorkers', JSON.stringify(workers));
+    saveToCloud();
+    closeModal('markAttendanceModal');
+    renderCalendar();
+    showToast("Attendance Updated!");
+};
+
+window.shareWorkerSummaryWA = () => {
+    const worker = workers[activeWorkerIndex];
+    if (!worker.mobile) return showAppAlert("No Mobile", "Please add a mobile number to send WhatsApp update.");
+    
+    let cleanMobile = worker.mobile.replace(/\D/g, '');
+    if (cleanMobile.length === 10) cleanMobile = '91' + cleanMobile;
+    
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const monthStr = monthNames[currentCalendarDate.getMonth()] + ' ' + currentCalendarDate.getFullYear();
+    
+    const p = document.getElementById('sumPresent').innerText;
+    const a = document.getElementById('sumAbsent').innerText;
+    const h = document.getElementById('sumHalf').innerText;
+    const w = document.getElementById('sumWage').innerText;
+    const earn = document.getElementById('sumEarning').innerText;
+    const adv = document.getElementById('sumAdvance').innerText;
+    const net = document.getElementById('sumNetPayable').innerText;
+    
+    let msgText = `*👷 Attendance & Salary Update*\n`;
+    msgText += `Name: ${worker.name}\n`;
+    msgText += `Month: ${monthStr}\n\n`;
+    msgText += `✅ Present: ${p} days\n`;
+    msgText += `❌ Absent: ${a} days\n`;
+    msgText += `🕒 Half Day: ${h} days\n\n`;
+    msgText += `💵 Daily Wage: ₹${w}\n`;
+    msgText += `💰 Total Earning: ₹${earn}\n`;
+    msgText += `➖ Total Advance Taken: ₹${adv}\n`;
+    msgText += `=========================\n`;
+    msgText += `*💸 Net Payable: ₹${net}*\n\n`;
+    msgText += `Thank you!`;
+    
+    let waAppUrl = `whatsapp://send?phone=${cleanMobile}&text=${encodeURIComponent(msgText)}`;
+    window.location.href = waAppUrl;
+};
+</script>
+
+<script>
+// ============ MOBILE BACK BUTTON HANDLER (POPSTATE) ============
+window.addEventListener('popstate', function(e) {
+
+    const modalOpen = document.querySelector('.modal-overlay[style*="display: flex"]');
+    if (modalOpen) {
+        modalOpen.style.display = 'none';
+        history.pushState({ screen: screenStack[screenStack.length - 1] }, '');
+        return;
+    }
+
+    const currentScreen = screenStack[screenStack.length - 1];
+
+    try {
+        if (currentScreen === 'designPage') {
+            if (!appData.designs) appData.designs = { windows: [], doors: [] };
+            appData.designs[currentCategory] = JSON.parse(JSON.stringify(savedLines));
+        }
+        else if (currentScreen === 'customerPage') {
+            cData = {
+                name:     document.getElementById('cName').value,
+                mobile:   document.getElementById('cMobile').value,
+                address:  document.getElementById('cAddress').value,
+                date:     document.getElementById('cDate').value,
+                total:    document.getElementById('cTotal').value,
+                adv:      document.getElementById('cAdv').value,
+                rem:      document.getElementById('cRem').value,
+                remarks:  document.getElementById('cRemarks').value
+            };
+            renderCustDisplay();
+        }
+    } catch(err) { console.warn('Back-save failed:', err); }
+
+    if (screenStack.length > 1) {
+        screenStack.pop();
+        const prevScreen = screenStack[screenStack.length - 1];
+        document.querySelectorAll('body > div').forEach(d => {
+            if (!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none';
+        });
+        const el = document.getElementById(prevScreen);
+        el.style.display = (prevScreen === 'loginScreen') ? 'flex' : 'block';
+    }
+    else {
+        history.pushState({ screen: 'homeScreen' }, '');
+        const homeEl = document.getElementById('homeScreen');
+        if (homeEl && homeEl.style.display === 'block') {
+            showBackToast();
+        }
+    }
+});
+
+function showBackToast() {
+    let toast = document.getElementById('_backToast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = '_backToast';
+        toast.style.cssText = 'position:fixed;bottom:40px;left:50%;transform:translateX(-50%);' +
+            'background:rgba(26,35,126,0.92);color:#fff;padding:10px 22px;border-radius:22px;' +
+            'font-size:13px;font-weight:bold;z-index:99999;opacity:0;transition:opacity 0.3s;pointer-events:none;';
+        toast.textContent = '🏠 You are at Home';
+        document.body.appendChild(toast);
+    }
+    toast.style.opacity = '1';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 1200);
+}
+</script>
+</body>
+</html>
